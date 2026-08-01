@@ -1,0 +1,3981 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Kıvılcım Kaç</title>
+<style>
+  :root{
+    --bg1:#0b0f1a;
+    --bg2:#161c2e;
+    --accent:#ff5e3a;
+    --accent2:#ffd23f;
+    --player:#4ee1ff;
+    --text:#e8ecf6;
+    --muted:#7b85a3;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color: transparent;}
+  html,body{
+    margin:0; padding:0; height:100%; overflow:hidden;
+    background: radial-gradient(circle at 50% 0%, var(--bg2), var(--bg1) 70%);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color:var(--text);
+    touch-action:none;
+    user-select:none;
+  }
+  #wrap{
+    position:relative;
+    width:100%; height:100%;
+    display:flex; flex-direction:column; align-items:center;
+  }
+  #hud{
+    width:100%;
+    display:flex; justify-content:space-between; align-items:center;
+    padding:calc(14px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right)) 10px calc(18px + env(safe-area-inset-left));
+    z-index:5;
+  }
+  #score{
+    font-size:28px; font-weight:800; letter-spacing:0.5px;
+    text-shadow:0 0 18px rgba(78,225,255,0.5);
+  }
+  #best{
+    font-size:13px; color:var(--muted); margin-top:2px;
+    text-align:right;
+  }
+  #coinsHud{
+    font-size:13px; color:var(--accent2); margin-top:2px; text-align:right;
+  }
+  #title{
+    font-size:13px; color:var(--muted); letter-spacing:3px; text-transform:uppercase;
+  }
+  canvas{
+    display:block;
+    touch-action:none;
+  }
+  #overlay{
+    position:absolute; inset:0;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center;
+    background:rgba(11,15,26,0.88);
+    backdrop-filter: blur(6px);
+    z-index:10;
+    padding:calc(24px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left));
+    overflow-y:auto;
+  }
+  #overlay h1{
+    font-size:40px; margin:0 0 6px 0;
+    background:linear-gradient(90deg, var(--accent2), var(--accent));
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    letter-spacing:1px;
+  }
+  #overlay p{
+    color:var(--muted); font-size:15px; margin:6px 0 26px 0; max-width:280px; line-height:1.5;
+  }
+  #overlay .big-score{
+    font-size:58px; font-weight:800; color:var(--text); margin-bottom:4px;
+    text-shadow:0 0 30px rgba(255,94,58,0.4);
+  }
+  #overlay .sub{
+    font-size:14px; color:var(--accent2); margin-bottom:8px;
+    letter-spacing:2px;
+  }
+  #overlay .coin-gain{
+    font-size:14px; color:var(--accent2); margin-bottom:22px;
+  }
+  .btn-row{
+    display:flex; gap:12px; flex-wrap:wrap; justify-content:center;
+  }
+  button{
+    background:linear-gradient(135deg, var(--accent), #ff8a3a);
+    color:#1a0e08; border:none; font-weight:800; font-size:17px;
+    padding:16px 34px; border-radius:50px; cursor:pointer;
+    box-shadow:0 8px 24px rgba(255,94,58,0.35);
+    letter-spacing:0.5px;
+    transition:transform 0.1s ease;
+  }
+  button.secondary{
+    background:rgba(255,255,255,0.08);
+    color:var(--text);
+    box-shadow:none;
+    border:1px solid rgba(255,255,255,0.15);
+  }
+  button:active{ transform:scale(0.95); }
+  .hint{
+    position:absolute; bottom:calc(16px + env(safe-area-inset-bottom)); left:0; right:0;
+    text-align:center; font-size:12px; color:var(--muted);
+    z-index:4; letter-spacing:0.5px;
+  }
+  .hidden{ display:none !important; }
+
+  #marketView{ width:100%; max-width:420px; }
+  #marketTabs{
+    display:flex; gap:8px;
+    margin-bottom:16px;
+  }
+  .market-tab{
+    flex:1;
+    background:rgba(255,255,255,0.06);
+    border:1px solid rgba(255,255,255,0.12);
+    color:var(--muted);
+    font-size:12px; font-weight:700;
+    padding:10px 4px;
+    border-radius:14px;
+    box-shadow:none;
+    letter-spacing:0.2px;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .market-tab.active{
+    background:rgba(78,225,255,0.15);
+    border-color:var(--player);
+    color:var(--player);
+  }
+  #outfitGrid, #fanGrid{
+    display:grid; grid-template-columns:1fr 1fr; gap:14px;
+    margin-bottom:24px;
+    max-height:50vh; overflow-y:auto; padding:4px;
+  }
+  .fan-header{
+    grid-column:1/-1;
+    font-size:11px; color:var(--muted);
+    text-align:center;
+    padding:6px 0 2px;
+    line-height:1.4;
+  }
+  .outfit-applies{
+    font-size:10px; color:var(--muted); text-align:center; line-height:1.3;
+  }
+  #marketHeader{
+    display:flex; align-items:center; justify-content:space-between;
+    margin-bottom:18px;
+  }
+  #marketHeader h2{ font-size:24px; margin:0; letter-spacing:0.5px; }
+  #marketCoins{
+    font-size:15px; font-weight:700; color:var(--accent2);
+    background:rgba(255,210,63,0.1);
+    border:1px solid rgba(255,210,63,0.3);
+    padding:6px 14px; border-radius:30px;
+  }
+  #skinGrid{
+    display:grid; grid-template-columns:1fr 1fr; gap:14px;
+    margin-bottom:24px;
+    max-height:50vh; overflow-y:auto; padding:4px;
+  }
+  .skin-card{
+    background:rgba(255,255,255,0.05);
+    border:1px solid rgba(255,255,255,0.1);
+    border-radius:16px;
+    padding:14px 10px;
+    display:flex; flex-direction:column; align-items:center; gap:8px;
+    cursor:pointer;
+    transition:transform 0.12s ease, border-color 0.2s ease;
+  }
+  .skin-card.selected{
+    border-color:var(--player);
+    box-shadow:0 0 0 2px rgba(78,225,255,0.3);
+  }
+  .skin-card:active{ transform:scale(0.96); }
+  .skin-preview{ width:48px; height:48px; display:flex; align-items:center; justify-content:center; }
+  .skin-name{ font-size:13px; font-weight:700; }
+  .skin-price{ font-size:12px; color:var(--accent2); }
+  .skin-price.owned{ color:#6ee892; }
+  .skin-price.selected-label{ color:var(--player); }
+  .outfit-toggle{
+    margin-top:2px;
+    font-size:10.5px;
+    font-weight:600;
+    padding:4px 10px;
+    border-radius:20px;
+    background:rgba(255,255,255,0.08);
+    border:1px solid rgba(255,255,255,0.15);
+    color:var(--muted);
+    text-align:center;
+  }
+  .outfit-toggle.on{
+    background:rgba(78,225,255,0.15);
+    border-color:var(--player);
+    color:var(--player);
+  }
+  .outfit-toggle.locked{
+    background:rgba(255,255,255,0.04);
+    border-color:rgba(255,255,255,0.1);
+    color:var(--muted);
+    opacity:0.7;
+  }
+  #backBtn{ margin-top:4px; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="hud">
+    <div>
+      <div id="title">KIVILCIM KAÇ</div>
+      <div id="score">0</div>
+    </div>
+    <div>
+      <div id="best">En iyi: 0</div>
+      <div id="coinsHud">🪙 0</div>
+    </div>
+  </div>
+  <canvas id="game"></canvas>
+  <div class="hint" id="hint">Sürükle ya da ← → ile kaç</div>
+
+  <div id="overlay">
+    <div id="mainView">
+      <h1>Kıvılcım Kaç</h1>
+      <p>Yukarıdan düşen meteor, küp ve plazma çubuklarından kaç. Ne kadar uzun dayanırsan o kadar puan topla!</p>
+      <div class="btn-row">
+        <button id="startBtn">Başla</button>
+        <button id="marketBtnMain" class="secondary">🪙 Market</button>
+      </div>
+    </div>
+
+    <div id="marketView" class="hidden">
+      <!-- Top action row: Friends + Leaderboard (empty area above tabs) -->
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;">
+        <button onclick="openFriends()"
+          style="flex:1;padding:7px 12px;border-radius:20px;border:1px solid rgba(78,225,255,0.3);background:rgba(78,225,255,0.07);color:#4ee1ff;font-size:12px;font-weight:700;cursor:pointer;letter-spacing:0.3px;">
+          👥 Arkadaşlar
+        </button>
+        <button onclick="document.getElementById('lbModal').style.display='flex'"
+          style="flex:1;padding:7px 12px;border-radius:20px;border:1px solid rgba(255,210,63,0.35);background:rgba(255,210,63,0.08);color:#ffd23f;font-size:12px;font-weight:700;cursor:pointer;letter-spacing:0.3px;">
+          🏆 Sıralama
+        </button>
+      </div>
+
+      <!-- Friends Modal -->
+      <div id="friendsModal" style="display:none;position:fixed;inset:0;z-index:300;align-items:center;justify-content:center;background:rgba(11,15,26,0.90);backdrop-filter:blur(7px);">
+        <div style="background:#161c2e;border:1px solid rgba(78,225,255,0.22);border-radius:22px;padding:26px 22px;max-width:340px;width:90%;box-shadow:0 20px 60px rgba(0,0,0,0.6);max-height:82vh;overflow-y:auto;">
+          <div style="text-align:center;margin-bottom:16px;">
+            <div style="font-size:26px;margin-bottom:4px;">👥</div>
+            <div style="font-size:18px;font-weight:800;color:#4ee1ff;letter-spacing:0.5px;">Arkadaşlar</div>
+          </div>
+
+          <!-- Add friend -->
+          <div style="display:flex;gap:8px;margin-bottom:18px;">
+            <input id="friendInput" type="text" placeholder="Oyuncu adı gir…" maxlength="24"
+              style="flex:1;padding:9px 14px;border-radius:14px;border:1px solid rgba(78,225,255,0.25);background:rgba(255,255,255,0.06);color:#e8ecf6;font-size:13px;outline:none;">
+            <button onclick="addFriend()"
+              style="padding:9px 16px;border-radius:14px;border:none;background:linear-gradient(135deg,#4ee1ff,#0097cc);color:#0a0f1a;font-weight:800;font-size:13px;cursor:pointer;">
+              + Ekle
+            </button>
+          </div>
+
+          <!-- Friend list -->
+          <div id="friendList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:18px;min-height:40px;"></div>
+
+          <button onclick="document.getElementById('friendsModal').style.display='none'"
+            style="width:100%;padding:12px;border-radius:50px;border:none;background:linear-gradient(135deg,#ff5e3a,#ff8a3a);color:#1a0e08;font-weight:800;font-size:15px;cursor:pointer;">
+            Kapat
+          </button>
+        </div>
+      </div>
+
+      <!-- Leaderboard Modal -->
+      <div id="lbModal" style="display:none;position:fixed;inset:0;z-index:300;align-items:center;justify-content:center;background:rgba(11,15,26,0.90);backdrop-filter:blur(7px);">
+        <div style="background:#161c2e;border:1px solid rgba(255,210,63,0.25);border-radius:22px;padding:28px 22px;max-width:340px;width:90%;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,0.6);">
+          <div style="font-size:28px;margin-bottom:4px;">🏆</div>
+          <div style="font-size:19px;font-weight:800;letter-spacing:0.5px;color:#ffd23f;margin-bottom:18px;">Sıralama Tablosu</div>
+          <table style="width:100%;border-collapse:collapse;font-size:13px;color:#e8ecf6;">
+            <thead>
+              <tr style="border-bottom:1px solid rgba(255,210,63,0.3);">
+                <th style="padding:8px 4px;color:#ffd23f;font-weight:700;text-align:center;width:36px;">Sıra</th>
+                <th style="padding:8px 8px;color:#ffd23f;font-weight:700;text-align:left;">Oyuncu</th>
+                <th style="padding:8px 4px;color:#ffd23f;font-weight:700;text-align:right;">Skor</th>
+              </tr>
+            </thead>
+            <tbody id="lbBody">
+              <tr style="border-bottom:1px solid rgba(255,255,255,0.06);">
+                <td style="padding:10px 4px;text-align:center;font-size:16px;">🥇</td>
+                <td style="padding:10px 8px;text-align:left;font-weight:600;">ProPlayer</td>
+                <td style="padding:10px 4px;text-align:right;color:#ffd23f;font-weight:700;">5,000</td>
+              </tr>
+              <tr style="border-bottom:1px solid rgba(255,255,255,0.06);">
+                <td style="padding:10px 4px;text-align:center;font-size:16px;">🥈</td>
+                <td style="padding:10px 8px;text-align:left;font-weight:600;">KıvılcımUstası</td>
+                <td style="padding:10px 4px;text-align:right;color:#c0c8e0;font-weight:700;">4,500</td>
+              </tr>
+              <tr style="border-bottom:1px solid rgba(255,255,255,0.06);">
+                <td style="padding:10px 4px;text-align:center;font-size:16px;">🥉</td>
+                <td style="padding:10px 8px;text-align:left;font-weight:600;">GupiSquad</td>
+                <td style="padding:10px 4px;text-align:right;color:#c8a96a;font-weight:700;">4,000</td>
+              </tr>
+              <tr style="border-bottom:1px solid rgba(255,255,255,0.06);">
+                <td style="padding:10px 4px;text-align:center;color:#7b85a3;">4</td>
+                <td style="padding:10px 8px;text-align:left;">NeonKaçak</td>
+                <td style="padding:10px 4px;text-align:right;color:#9fb4ff;">3,750</td>
+              </tr>
+              <tr style="border-bottom:1px solid rgba(255,255,255,0.06);">
+                <td style="padding:10px 4px;text-align:center;color:#7b85a3;">5</td>
+                <td style="padding:10px 8px;text-align:left;">ToksikTopu</td>
+                <td style="padding:10px 4px;text-align:right;color:#9fb4ff;">3,200</td>
+              </tr>
+              <tr id="lbMyRow" style="border-top:1px solid rgba(78,225,255,0.3);background:rgba(78,225,255,0.06);">
+                <td style="padding:10px 4px;text-align:center;color:#4ee1ff;">—</td>
+                <td style="padding:10px 8px;text-align:left;color:#4ee1ff;font-weight:700;">Sen</td>
+                <td id="lbMyScore" style="padding:10px 4px;text-align:right;color:#4ee1ff;font-weight:700;">0</td>
+              </tr>
+            </tbody>
+          </table>
+          <div style="font-size:11px;color:#7b85a3;margin:12px 0 16px 0;">Skoru artırmak için daha uzun hayatta kal!</div>
+          <button onclick="document.getElementById('lbModal').style.display='none'"
+            style="background:linear-gradient(135deg,#ff5e3a,#ff8a3a);color:#1a0e08;border:none;font-weight:800;font-size:15px;padding:12px 34px;border-radius:50px;cursor:pointer;">
+            Kapat
+          </button>
+        </div>
+      </div>
+
+
+      <div id="marketTabs">
+        <button id="tabCharacters" class="market-tab active">🕹️ Karakterler</button>
+        <button id="tabOutfits" class="market-tab">👕 Kıyafetler</button>
+        <button id="tabFan" class="market-tab">⭐ Fan Karakterleri</button>
+      </div>
+      <div id="marketHeader">
+        <h2>Market</h2>
+        <button id="ctrlBtn" onclick="document.getElementById('ctrlModal').style.display='flex'"
+          style="flex:1;margin:0 8px;padding:6px 10px;border-radius:20px;border:1px solid rgba(159,180,255,0.3);background:rgba(159,180,255,0.08);color:#9fb4ff;font-size:11px;font-weight:600;cursor:pointer;letter-spacing:0.2px;">
+          ⌨️ A/D · Boşluk
+        </button>
+        <div id="marketCoins">🪙 0</div>
+      </div>
+
+      <!-- Control Guide Modal -->
+      <div id="ctrlModal" style="display:none;position:fixed;inset:0;z-index:200;align-items:center;justify-content:center;background:rgba(11,15,26,0.88);backdrop-filter:blur(6px);">
+        <div style="background:#161c2e;border:1px solid rgba(78,225,255,0.25);border-radius:20px;padding:28px 24px;max-width:320px;width:90%;text-align:center;color:#e8ecf6;">
+          <div style="font-size:22px;font-weight:800;margin-bottom:18px;letter-spacing:0.5px;">🎮 Kontrol Rehberi</div>
+          <table style="width:100%;border-collapse:collapse;font-size:14px;text-align:left;">
+            <tr style="border-bottom:1px solid rgba(255,255,255,0.08);">
+              <td style="padding:10px 8px;color:#9fb4ff;font-weight:700;">A &nbsp;/&nbsp; ← Sol ok</td>
+              <td style="padding:10px 8px;color:#c8d0e8;">Karakteri sola hareket ettirir</td>
+            </tr>
+            <tr style="border-bottom:1px solid rgba(255,255,255,0.08);">
+              <td style="padding:10px 8px;color:#9fb4ff;font-weight:700;">D &nbsp;/&nbsp; → Sağ ok</td>
+              <td style="padding:10px 8px;color:#c8d0e8;">Karakteri sağa hareket ettirir</td>
+            </tr>
+            <tr style="border-bottom:1px solid rgba(255,255,255,0.08);">
+              <td style="padding:10px 8px;color:#9fb4ff;font-weight:700;">Boşluk</td>
+              <td style="padding:10px 8px;color:#c8d0e8;">Oyunu duraklatır / devam ettirir</td>
+            </tr>
+            <tr>
+              <td style="padding:10px 8px;color:#9fb4ff;font-weight:700;">R tuşu</td>
+              <td style="padding:10px 8px;color:#c8d0e8;">Oyunu yeniden başlatır</td>
+            </tr>
+          </table>
+          <div style="font-size:11px;color:#7b85a3;margin:14px 0 18px 0;">📱 Mobilde ekranı sürükleyerek de hareket edebilirsin.</div>
+          <button onclick="document.getElementById('ctrlModal').style.display='none'"
+            style="background:linear-gradient(135deg,#ff5e3a,#ff8a3a);color:#1a0e08;border:none;font-weight:800;font-size:15px;padding:13px 36px;border-radius:50px;cursor:pointer;">
+            Tamam
+          </button>
+        </div>
+      </div>
+      <div id="skinGrid"></div>
+      <div id="outfitGrid" class="hidden"></div>
+      <div id="fanGrid" class="hidden"></div>
+      <div class="btn-row">
+        <button id="backBtn" class="secondary">Geri</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- KARAKTER ATÖLYESİ MODALI — persistent, outside any dynamic overlay -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div id="workshopModal" style="display:none;position:fixed;inset:0;z-index:500;background:rgba(11,15,26,0.94);backdrop-filter:blur(8px);overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px;">
+  <div style="background:#161c2e;border:1px solid rgba(78,225,255,0.2);border-radius:22px;padding:22px 18px;max-width:360px;width:100%;text-align:center;box-shadow:0 24px 64px rgba(0,0,0,0.65);margin:0 auto;box-sizing:border-box;">
+
+    <div style="font-size:24px;margin-bottom:2px;">🎨</div>
+    <div style="font-size:17px;font-weight:800;color:#4ee1ff;letter-spacing:0.5px;margin-bottom:14px;">Karakter Atölyesi</div>
+
+    <!-- Preview canvas -->
+    <canvas id="wsPreviewCanvas" width="120" height="120"
+      style="border-radius:50%;border:2px solid rgba(78,225,255,0.3);background:#0b0f1a;margin-bottom:14px;display:block;margin-left:auto;margin-right:auto;"></canvas>
+
+    <!-- Color palette label -->
+    <div style="font-size:11px;color:#7b85a3;margin-bottom:8px;text-align:left;font-weight:700;letter-spacing:0.4px;">🎨 RENK SEÇ</div>
+    <!-- Color palette built by JS -->
+    <div id="wsPalette" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;justify-content:center;"></div>
+
+    <!-- Shape picker label -->
+    <div style="font-size:11px;color:#7b85a3;margin-bottom:8px;text-align:left;font-weight:700;letter-spacing:0.4px;">🔷 ŞEKİL SEÇ</div>
+    <!-- Shape picker built by JS -->
+    <div id="wsShapes" style="display:flex;gap:7px;flex-wrap:wrap;justify-content:center;margin-bottom:16px;"></div>
+
+    <!-- Custom name -->
+    <div style="font-size:11px;color:#7b85a3;margin-bottom:7px;text-align:left;font-weight:700;letter-spacing:0.4px;">✏️ KARAKTER ADI</div>
+    <input id="wsNameInput" type="text" maxlength="14" placeholder="Karakter adı (max 14)"
+      style="width:100%;box-sizing:border-box;padding:9px 14px;border-radius:14px;border:1px solid rgba(255,255,255,0.12);background:rgba(255,255,255,0.06);color:#e8ecf6;font-size:13px;outline:none;text-align:center;margin-bottom:16px;">
+
+    <!-- KOD YAP -->
+    <div style="font-size:11px;color:#7b85a3;margin-bottom:7px;text-align:left;font-weight:700;letter-spacing:0.4px;">⚡ KOD YAP</div>
+    <div style="display:flex;gap:8px;margin-bottom:16px;">
+      <input id="wsGeneratedCode" type="text" readonly placeholder="Buton ile kod oluştur…"
+        style="flex:1;min-width:0;padding:9px 12px;border-radius:14px;border:1px solid rgba(78,225,255,0.3);background:rgba(78,225,255,0.05);color:#4ee1ff;font-size:12px;outline:none;text-align:center;letter-spacing:1px;">
+      <button onclick="wsCopyCode()"
+        style="flex-shrink:0;padding:9px 13px;border-radius:14px;border:1px solid rgba(78,225,255,0.3);background:rgba(78,225,255,0.1);color:#4ee1ff;font-size:14px;font-weight:700;cursor:pointer;">
+        📋
+      </button>
+    </div>
+
+    <!-- KOD GİR -->
+    <div style="font-size:11px;color:#7b85a3;margin-bottom:7px;text-align:left;font-weight:700;letter-spacing:0.4px;">🔍 KOD GİR</div>
+    <div style="display:flex;gap:8px;margin-bottom:16px;">
+      <input id="wsLoadInput" type="text" placeholder="Kodu buraya yapıştır…"
+        style="flex:1;min-width:0;padding:9px 12px;border-radius:14px;border:1px solid rgba(255,210,63,0.3);background:rgba(255,210,63,0.05);color:#ffd23f;font-size:12px;outline:none;text-align:center;letter-spacing:1px;">
+    </div>
+
+    <div id="wsMsg" style="min-height:18px;font-size:12px;color:#7b85a3;margin-bottom:12px;"></div>
+
+    <!-- Action buttons -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+      <button onclick="wsMakeCode()"
+        style="padding:12px 8px;border-radius:16px;border:none;background:linear-gradient(135deg,#4ee1ff,#0097cc);color:#0a0f1a;font-weight:800;font-size:13px;cursor:pointer;">
+        ⚡ Kod Yap
+      </button>
+      <button onclick="wsLoadCode()"
+        style="padding:12px 8px;border-radius:16px;border:none;background:linear-gradient(135deg,#ffd23f,#ff8a3a);color:#1a0e08;font-weight:800;font-size:13px;cursor:pointer;">
+        🔍 Kod Yükle
+      </button>
+    </div>
+    <button onclick="document.getElementById('workshopModal').style.display='none'"
+      style="width:100%;margin-top:4px;padding:12px 8px;border-radius:16px;border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.06);color:#e8ecf6;font-weight:700;font-size:13px;cursor:pointer;">
+      Kapat
+    </button>
+
+  </div>
+</div>
+
+<script>
+// ╔══════════════════════════════════════════════════════════════════╗
+// ║  GELİŞTİRİCİ MODU — ADMIN_MODE                                  ║
+// ║  true  → Sınırsız altın, tüm karakterler/kıyafetler açık.       ║
+// ║  false → Normal oyuncu ekonomisi geçerli.                        ║
+// ╚══════════════════════════════════════════════════════════════════╝
+const ADMIN_MODE = true;
+
+(function(){
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const overlay = document.getElementById('overlay');
+  const mainView = document.getElementById('mainView');
+  const marketView = document.getElementById('marketView');
+  const startBtn = document.getElementById('startBtn');
+  const marketBtnMain = document.getElementById('marketBtnMain');
+  const backBtn = document.getElementById('backBtn');
+  const skinGrid = document.getElementById('skinGrid');
+  const outfitGrid = document.getElementById('outfitGrid');
+  const fanGrid = document.getElementById('fanGrid');
+  const tabCharacters = document.getElementById('tabCharacters');
+  const tabOutfits = document.getElementById('tabOutfits');
+  const tabFan = document.getElementById('tabFan');
+  const marketCoinsEl = document.getElementById('marketCoins');
+  const scoreEl = document.getElementById('score');
+  const bestEl = document.getElementById('best');
+  const coinsHudEl = document.getElementById('coinsHud');
+
+  const SKINS = [
+    { id:'spark',   name:'Kıvılcım',      price:0,  shape:'circle',   color:'#4ee1ff', glow:'#4ee1ff' },
+    { id:'cube',    name:'Neon Küp',      price:30, shape:'square',   color:'#ff4ed1', glow:'#ff4ed1' },
+    { id:'diamond', name:'Kristal Elmas', price:60, shape:'diamond',  color:'#ffd23f', glow:'#ffae00' },
+    { id:'ship',    name:'Uzay Gemisi',   price:90, shape:'triangle', color:'#b14eff', glow:'#b14eff' },
+    { id:'rainbow', name:'Gökkuşağı',     price:150, shape:'circle', color:'#ff5e5e', glow:'#ff5e5e', special:'rainbow' },
+    { id:'ghost',   name:'Hayalet Kıvılcım', price:80,  shape:'circle', color:'rgba(255,255,255,0.55)', glow:'#ffffff', special:'ghost' },
+    { id:'void',    name:'Karadelik',     price:45, shape:'circle', color:'#1d0a38', glow:'#000000', ringColor:'#8b3dff', special:'void' },
+    { id:'pulsar',  name:'Altın Pulsar',  price:75, shape:'circle', color:'#ffd23f', glow:'#ffae00', special:'pulsar' },
+    { id:'lion',    name:'Aslan Kıvılcımı', price:30, shape:'circle', color:'#ffd500', glow:'#e30613', gradFrom:'#ffd500', gradTo:'#e30613', special:'lion', trailFx:{type:'lion', interval:0.05} },
+    { id:'canary',  name:'Kanarya Kıvılcımı', price:30, shape:'circle', color:'#ffe500', glow:'#0a2a6b', gradFrom:'#ffe500', gradTo:'#0a2a6b', special:'canary', trailFx:{type:'canary', interval:0.04} },
+    { id:'eagle',   name:'Kartal Kıvılcımı', price:30, shape:'circle', color:'#ffffff', glow:'#cfcfcf', gradFrom:'#050505', gradTo:'#ffffff', special:'eagle', trailFx:{type:'eagle', interval:0.11} },
+    { id:'lava',    name:'Volkanik Lav',  price:40, shape:'circle', color:'#ff3a1f', glow:'#ff9a00', special:'lava', trailFx:{type:'lava', interval:0.045} },
+    { id:'cybercube', name:'Siber Küp',   price:55, shape:'square', color:'#0aff6b', glow:'#0aff6b', special:'cybercube', trailFx:{type:'cybercube', interval:0.06} },
+    { id:'storm',   name:'Fırtına Bulutu', price:50, shape:'cloud',  color:'#4a4f5c', glow:'#9fb4ff', special:'storm', trailFx:{type:'storm', interval:0.35} },
+    { id:'glitch',  name:'Glitch Küp',    price:60, shape:'square', color:'#10131a', glow:'#ff2d4d', special:'glitch' },
+    { id:'portal',  name:'Karanlık Geçit', price:70, shape:'circle', color:'#000000', glow:'#ff1744', special:'portal' },
+    { id:'kupi', name:'Küpi', price:40, shape:'square',  color:'#2f3640', glow:'#718093', trailFx:{type:'kupismoke', interval:0.12} },
+    { id:'kupu', name:'Küpü', price:45, shape:'square',  color:'#00a8ff', glow:'#0097e6', trailFx:{type:'kupuwater', interval:0.08} },
+    { id:'topi', name:'Topi', price:35, shape:'circle',  color:'#4cd137', glow:'#44bd32', trailFx:{type:'topiwave', interval:0.4} },
+    { id:'hexi', name:'Hexi', price:60, shape:'hexagon', color:'#9c88ff', glow:'#8c7ae6', trailFx:{type:'hexilightning', interval:0.25} },
+    { id:'pacman', name:'Pacman', price:50, shape:'pacman',      color:'#ffd23f', glow:'#ffae00', special:'pacman_eat' },
+    { id:'blinky', name:'Blinky', price:40, shape:'ghost_enemy', color:'#ff3a1f', glow:'#ff3a1f', special:'red_trail',   trailFx:{type:'red_trail', interval:0.05} },
+    { id:'pinky',  name:'Pinky',  price:40, shape:'ghost_enemy', color:'#ff7ee8', glow:'#ff7ee8', special:'pink_hearts', trailFx:{type:'pink_hearts', interval:0.16} },
+    { id:'inky',   name:'Inky',   price:40, shape:'ghost_enemy', color:'#4ee1ff', glow:'#4ee1ff', special:'blue_spark',  trailFx:{type:'blue_spark', interval:0.05} },
+    { id:'clyde',    name:'Clyde',      price:40, shape:'ghost_enemy', color:'#ffb238', glow:'#ff8c00', special:'orange_spark', trailFx:{type:'orange_spark', interval:0.05} },
+    { id:'mspacman', name:'Ms. Pacman', price:55, shape:'ms_pacman',   color:'#ffea4a', glow:'#ff5e97', special:'pink_ribbons', trailFx:{type:'pink_ribbons', interval:0.13} },
+    { id:'ghostking', name:'Ghost King', price:75, shape:'ghost_king', color:'#a832a8', glow:'#da00ff', special:'purple_lightning', trailFx:{type:'ghostking_lightning', interval:0.2} },
+    { id:'trexdino',  name:'T-Rex Dino',  price:60, shape:'trex_dino',  color:'#535353', glow:'#888888', special:'pixel_dust', trailFx:{type:'pixel_dust', interval:0.07} },
+    { id:'googleballoon', name:'Hava Balonu',  price:50, shape:'google_balloon', color:'#5f6368', glow:'#a1a5ab', special:'pixel_dust',  trailFx:{type:'balloon_dust', interval:0.1} },
+    { id:'googlecloud',   name:'Bulut Adam',   price:55, shape:'google_cloud',   color:'#ffffff', glow:'#7ee8ff', special:'rain_drops',  trailFx:{type:'rain_drops', interval:0.12} },
+    { id:'spaceinvader',  name:'Space Invader', price:65, shape:'space_invader', color:'#39ff14', glow:'#00ff00', special:'green_matrix', trailFx:{type:'green_matrix', interval:0.06} },
+  ];
+
+  // ====================================================================
+  // OWNER / CREATOR / QR-GIFT EXCLUSIVE CONTENT
+  // These are plain client-side checks — there's no real backend or account
+  // system here, so this is "hidden by default" rather than truly secure.
+  // Anyone reading the page source could find the codes below. Treat this
+  // the same way you'd treat a simple promo-code system in a small indie
+  // game: good enough to gate casual players, not real security.
+  // ====================================================================
+
+  // ====================================================================
+  // FAN KARAKTERLERİ — Yeni bir fan karakteri eklemek için bu diziye
+  // sadece bir nesne eklemen yeterli. Oyun onu otomatik olarak "Fan"
+  // sekmesine ekler, her birine tekil hediye kodu oluşturur ve admin
+  // hesabında sahip olunmuş olarak gösterir.
+  //
+  // Her satırın formatı:
+  //   { id: 'benzersiz_id', name: 'Görünen İsim', emoji: '🎯',
+  //     color: '#hex',  // daire arka plan rengi
+  //     glow:  '#hex',  // parlama rengi
+  //     price: 100 }    // 0 yaparak ücretsiz de edebilirsin
+  //
+  // Opsiyonel: color/glow yerine gradFrom + gradTo ile geçiş rengi,
+  // ya da imageUrl: 'https://...' ile dış görsel (URL erişilebilir olmalı).
+  // ====================================================================
+  // ══════════════════════════════════════════════════════════════════════
+  //  FAN KARAKTERLERİ — Buraya kolayca yeni karakter ekleyebilirsin!
+  //
+  //  Her satır bir karakterdir. Desteklenen alanlar:
+  //
+  //  Emoji karakteri için:
+  //    { id:'fan_benzersiz_id', name:'Karakter Adı', emoji:'🦊',
+  //      color:'#arka_plan_rengi', glow:'#parlama_rengi', price:100 }
+  //
+  //  Resim URL'li karakteri için (daire içinde gösterilir):
+  //    { id:'fan_benzersiz_id', name:'Karakter Adı', imageUrl:'https://...',
+  //      color:'#1a1a2e', glow:'#ffd700', price:100 }
+  //
+  //  "adminAuto:true" eklenirse otomatik olarak geliştirici hesabında açılır.
+  //  "adminAuto" yoksa normal oyuncular da satın alabilir.
+  //
+  //  GİFT KOD: Her fan karakteri için ?code=gift_<id> linki otomatik üretilir.
+  //  Örn: oyun.html?code=gift_fan_tilki  →  fan_tilki karakterini açar.
+  // ══════════════════════════════════════════════════════════════════════
+  const fanCharacters = [
+    { id:'fan_tilki',   name:'Zeki Tilki',    emoji:'🦊', color:'#7c3a0d', glow:'#ff8c00', price:100 },
+    { id:'fan_ejder',   name:'Ejder Alevi',   emoji:'🐉', color:'#1a0a2e', glow:'#9c27b0', price:100 },
+    { id:'fan_uzayli',  name:'Yeşil Uzaylı',  emoji:'👽', color:'#0a1a0a', glow:'#39ff14', price:100 },
+    { id:'fan_samurai', name:'Samuray',        emoji:'⚔️', color:'#1a0000', glow:'#ff1744', price:100 },
+    { id:'fan_kedi2',   name:'Kara Kedi',      emoji:'🐱', color:'#111111', glow:'#9c27b0', price:100 },
+    { id:'fan_balina',  name:'Balina Dalga',   emoji:'🐋', color:'#003060', glow:'#0097e6', price:100 },
+    { id:'fan_volkan',  name:'Volkan Ruhu',    emoji:'🌋', color:'#2a0a00', glow:'#ff5722', price:100 },
+    { id:'fan_gece',    name:'Gece Ay Işığı',  emoji:'🌙', color:'#0a0a1a', glow:'#c8a2ff', price:100 },
+    // → Buraya yeni satır ekle, oyun anında güncellenir ←
+  ];
+
+  const RARE_EMOJIS = ['🦄','🐉','🔥','💎','👑','🎃','👻','🤖','🎮','🍕','🌈','⚡','🦋','🐙','🦊','🐺','🦁','🐯','🐸','🐲','🍀','🌟','💀','🎭','🎪','🎨','🧩','🪐','🌙','☀️','🌊','🍉','🍓','🍩','🍦','🎲','🧨','🎆','🎇','🥇','🏆','🎗️','🛸','🧙','🧚','🥷','🧛','🐝','🦂','🦅'];
+  const RARE_EMOJI_SKINS = RARE_EMOJIS.map((e,i)=>({
+    id:'emoji_'+(i+1), name:'Gizli Amblem '+(i+1), price:100, shape:'emoji', emoji:e,
+    color:'#ffd700', glow:'#ffd700', ownerOnly:true
+  }));
+
+  const DEV_ACTIVATORS = [
+    { id:'dev_master', name:'Geliştirici Anahtarı', emoji:'🔑' },
+    { id:'dev_shield',  name:'Yönetici Kalkanı',     emoji:'🛡️' },
+    { id:'dev_gear',    name:'Çekirdek Dişlisi',     emoji:'⚙️' },
+  ].map(d=>({ ...d, price:100, shape:'emoji', color:'#ffd700', glow:'#ffd700', ownerOnly:true }));
+
+  const YT_CREATOR_EMOJIS = ['🎬','🎥','📺','📹','🎞️','🔴','🖥️','📡','🎙️','📣'];
+  const YT_CREATOR_SKINS = YT_CREATOR_EMOJIS.map((e,i)=>({
+    id:'ytcreator_'+(i+1), name:'YouTube Yıldızı '+(i+1), price:100, shape:'emoji', emoji:e,
+    color:'#ff0000', glow:'#ff0000', creatorOnly:'youtube'
+  }));
+
+  const TT_CREATOR_EMOJIS = ['🎵','🎶','📱','💃','🕺','🎤','🔊','✨','🌀','📲'];
+  const TT_CREATOR_SKINS = TT_CREATOR_EMOJIS.map((e,i)=>({
+    id:'ttcreator_'+(i+1), name:'TikTok Yıldızı '+(i+1), price:100, shape:'emoji', emoji:e,
+    color:'#25F4EE', glow:'#fe2c55', creatorOnly:'tiktok'
+  }));
+
+  const YT_GIFT_EMOJIS = ['🎁','⭐','🌟','💫','🎊','🎉','🥳','🏅','🎀','🔔'];
+  const YT_GIFT_SKINS = YT_GIFT_EMOJIS.map((e,i)=>({
+    id:'ytgift_'+(i+1), name:'YouTube Hediyesi '+(i+1), price:0, shape:'emoji', emoji:e,
+    color:'#ff0000', glow:'#ffd700', giftOnly:true, redeemCode:'yt_gift'+(i+1)
+  }));
+
+  const TT_GIFT_EMOJIS = ['🎁','⭐','🌟','💫','🎊','🎉','🥳','🏅','🎀','🔔'];
+  const TT_GIFT_SKINS = TT_GIFT_EMOJIS.map((e,i)=>({
+    id:'ttgift_'+(i+1), name:'TikTok Hediyesi '+(i+1), price:0, shape:'emoji', emoji:e,
+    color:'#25F4EE', glow:'#fe2c55', giftOnly:true, redeemCode:'tt_gift'+(i+1)
+  }));
+
+  SKINS.push(...RARE_EMOJI_SKINS, ...DEV_ACTIVATORS, ...YT_CREATOR_SKINS, ...TT_CREATOR_SKINS, ...YT_GIFT_SKINS, ...TT_GIFT_SKINS);
+
+  // ====================================================================
+  // MEGA COLLECTION — Toxic series, colors, number, flags, emoji pack,
+  // sports balls, and a generic "AI assistants" themed pack.
+  // All priced 100, stay VISIBLE and purchasable by everyone in the shop,
+  // but are auto-granted free to the owner via the admin unlock code below.
+  // Every single item also gets its own unique one-tap gift code
+  // (?code=gift_<id>) so any one of them can be shared individually.
+  // Note: the "AI pack" uses generic original names/emoji rather than
+  // real companies' trademarked names or logos.
+  // ====================================================================
+
+  const TOXIC_SKINS = [
+    { id:'toxic_drip',  name:'Toksik Damla',  gradFrom:'#caff00', gradTo:'#1a3d00' },
+    { id:'toxic_glow',  name:'Toksik Parıltı', gradFrom:'#9bff4e', gradTo:'#0d5c00' },
+    { id:'toxic_acid',  name:'Toksik Asit',   gradFrom:'#d4ff3d', gradTo:'#163b00' },
+    { id:'toxic_core',  name:'Toksik Çekirdek', gradFrom:'#b6ff00', gradTo:'#062800' },
+  ].map(t=>({ id:t.id, name:t.name, price:100, shape:'circle', color:t.gradFrom, glow:'#9bff00',
+    gradFrom:t.gradFrom, gradTo:t.gradTo, special:'toxic', trailFx:{type:'toxic_drip', interval:0.07}, adminAuto:true }));
+
+  const COLOR_SKINS = [
+    { id:'color_white', name:'Beyaz', color:'#ffffff', glow:'#e5e5e5' },
+    { id:'color_orange', name:'Turuncu', color:'#ff8c1a', glow:'#ff8c1a' },
+    { id:'color_red',   name:'Kırmızı', color:'#e74c3c', glow:'#e74c3c' },
+    { id:'color_purple', name:'Mor', color:'#9b59b6', glow:'#9b59b6' },
+    { id:'color_brown', name:'Kahverengi', color:'#8b5a2b', glow:'#8b5a2b' },
+    { id:'color_black', name:'Siyah', color:'#1a1a1a', glow:'#555555' },
+  ].map(c=>({ ...c, price:100, shape:'flat_circle', adminAuto:true }));
+
+  const NUMBER_SKINS = [
+    { id:'number_31', name:'31 Numara', label:'31', color:'#222831', glow:'#ffd23f' },
+  ].map(n=>({ ...n, price:100, shape:'text_circle', adminAuto:true }));
+
+  const FLAG_EMOJIS = { tr:'🇹🇷', us:'🇺🇸', ps:'🇵🇸', ly:'🇱🇾', kr:'🇰🇷', jp:'🇯🇵', il:'🇮🇱', cn:'🇨🇳', az:'🇦🇿', pride:'🏳️‍🌈', trans:'🏳️‍⚧️', bd:'🇧🇩', gl:'🇬🇱', pw:'🇵🇼', kp:'🇰🇵' };
+  const FLAG_SKINS = Object.entries(FLAG_EMOJIS).map(([key,e])=>({
+    id:'flag_'+key, name:'Bayrak: '+key.toUpperCase(), price:100, shape:'badge_emoji', emoji:e,
+    color:'#1a1a2e', glow:'#4ee1ff', adminAuto:true
+  }));
+
+  const EMOJI_COLLECTION_LIST = [
+    '😀','😃','😄','😁','😆','😅','😂','🤣','😭','😉','😗','😙','😚','😘',
+    '🥰','😍','🤩','🥳','🙃','🙂','😊','☺️','😌','😏','🤤','😋','😛','😝','😜','🤪',
+    '😔','🥺','😬','😑','😐','😶','🤐','🤔','🤫','🤭','🥱','🤗','😱','🤨','🧐',
+    '😒','🙄','😤','😠','😡','🤬','😞','😓','😟','😥','😢','☹️','🙁','😕',
+    '😰','😨','😧','😦','😮','😯','😲','😳','🤯','😖','😣','😩','😫','😵',
+    '🥴','🥵','🥶','🤢','🤮','😴','😪','🤧','🤒','🤕','😷','🤥','😇','🤠','🤑','🤓','😎',
+    // New emoji additions
+    '🫥','🙂‍↕️','🙂‍↔️','🫨','🫠','🫩','🫡','🫢','🫣','🫤','🫦','🥹','😶‍🌫️',
+  ];
+  const EMOJI_COLLECTION_SKINS = EMOJI_COLLECTION_LIST.map((e,i)=>({
+    id:'mojibig_'+(i+1), name:'Duygu Topu '+(i+1), price:100, shape:'badge_emoji', emoji:e,
+    color:'#2a2a3d', glow:'#ffd23f', adminAuto:true
+  }));
+
+  const SPORTS_LIST = ['⚽','⚾','🥎','🏀','🏐','🏈','🏉','🎱'];
+  const SPORTS_NAMES = ['Futbol Topu','Beyzbol Topu','Softbol Topu','Basketbol Topu','Voleybol Topu','Amerikan Futbolu','Ragbi Topu','Bilardo Topu'];
+  const SPORTS_SKINS = SPORTS_LIST.map((e,i)=>({
+    id:'sport_'+(i+1), name:SPORTS_NAMES[i], price:100, shape:'badge_emoji', emoji:e,
+    color:'#1f2937', glow:'#4ee1ff', adminAuto:true
+  }));
+
+  // Generic, original AI-assistant-themed characters — names/emoji are our own,
+  // not real company trademarks or logos.
+  const AI_PACK = [
+    { id:'ai_voice',  name:'Sesli Asistan',  emoji:'🎙️', color:'#5e72e4' },
+    { id:'ai_twin',   name:'İkiz Zihin',     emoji:'♊',  color:'#4285f4' },
+    { id:'ai_chat',   name:'Sohbet Beyni',   emoji:'💬',  color:'#10a37f' },
+    { id:'ai_drive',  name:'Sürücü Zeka',    emoji:'🚗',  color:'#ff6f61' },
+    { id:'ai_cloud',  name:'Bulut Zeka',     emoji:'☁️',  color:'#00bcd4' },
+    { id:'ai_vision', name:'Görüntü Ustası', emoji:'🖼️',  color:'#9c27b0' },
+    { id:'ai_code',   name:'Kod Ustası',     emoji:'👨‍💻', color:'#ff9800' },
+    // Nöron — beynin merkezi, AI karakterlerinin özel lideri
+    { id:'noron', name:'Nöron', price:100, shape:'noron',
+      color:'rgba(120,200,255,0.7)', glow:'#4ee1ff', adminAuto:true,
+      easterEgg:true,  // Dev Mode'da en hızlı hareket + göz kırpma efekti
+      trailFx:{type:'noron_pulse', interval:0.12} },
+  ].map(a=>({ ...a, price:100, shape:'badge_emoji', glow:a.color, adminAuto:true }));
+
+  // ====================================================================
+  // TATLICALAR — Özel Seri (Cute Characters Special Pack)
+  // Original canvas pixel-art characters drawn from scratch, inspired by
+  // pixel/chibi art styles. None reproduce any copyrighted artwork.
+  // All admin-auto-owned, price 100, each with a unique gift code.
+  // ====================================================================
+  const CUTE_SKINS = [
+    { id:'cute_bunny',        name:'Pembe Tavşan',          price:100, shape:'cute_bunny',    color:'#ffb6c1', glow:'#ff8fa3', adminAuto:true },
+    { id:'cute_cat',          name:'Pembe Kedi',            price:100, shape:'cute_cat',      color:'#ffb6c1', glow:'#ff8fa3', adminAuto:true },
+    { id:'cute_robot_green',  name:'Piksel Robot Yeşil',   price:100, shape:'cute_robot',    color:'#4ade80', glow:'#22c55e', adminAuto:true, robotColor:'#4ade80' },
+    { id:'cute_robot_blue',   name:'Piksel Robot Mavi',    price:100, shape:'cute_robot',    color:'#60a5fa', glow:'#3b82f6', adminAuto:true, robotColor:'#60a5fa' },
+    { id:'cute_robot_pink',   name:'Piksel Robot Pembe',   price:100, shape:'cute_robot',    color:'#f472b6', glow:'#ec4899', adminAuto:true, robotColor:'#f472b6' },
+    { id:'cute_robot_black',  name:'Piksel Robot Siyah',   price:100, shape:'cute_robot',    color:'#111111', glow:'#444466', adminAuto:true, robotColor:'#111111' },
+    { id:'cute_robot_yellow', name:'Piksel Robot Sarı',    price:100, shape:'cute_robot',    color:'#ffd700', glow:'#ffae00', adminAuto:true, robotColor:'#ffd700' },
+    { id:'cute_robot_cyan',   name:'Piksel Robot Camgöbeği', price:100, shape:'cute_robot',  color:'#00e5ff', glow:'#00bcd4', adminAuto:true, robotColor:'#00e5ff' },
+    { id:'cute_onigiri',      name:'Onigiri',              price:100, shape:'cute_onigiri',  color:'#f0f8ff', glow:'#7ee8ff', adminAuto:true },
+    { id:'cute_coffee',       name:'Kahve Maskotu',        price:100, shape:'cute_coffee',   color:'#d4a96a', glow:'#b07d35', adminAuto:true },
+    { id:'cute_fire',         name:'Piksel Ateş',          price:100, shape:'cute_fire',     color:'#ff5e3a', glow:'#ff9a00', adminAuto:true, trailFx:{type:'lava', interval:0.05} },
+    { id:'cute_heart',        name:'Piksel Kalp',          price:100, shape:'cute_heart',    color:'#ff3b6e', glow:'#ff3b6e', adminAuto:true, trailFx:{type:'pink_hearts', interval:0.15} },
+    { id:'cute_kawaii',       name:'Kawaii Şaşkın',        price:100, shape:'cute_kawaii',   color:'#ffd23f', glow:'#ffc500', adminAuto:true },
+    { id:'cute_clown',        name:'Palyaço',              price:100, shape:'cute_clown',    color:'#ffffff', glow:'#ff9500', adminAuto:true },
+    { id:'cute_pixsmile',     name:'Piksel Gülüş',         price:100, shape:'cute_pixsmile', color:'#ffd23f', glow:'#ffc500', adminAuto:true },
+    { id:'cute_star',         name:'Piksel Yıldız',        price:100, shape:'cute_star',     color:'#ffd700', glow:'#ffae00', adminAuto:true },
+  ];
+
+  // Normalise fanCharacters: fill defaults, assign 'fan_' prefix if needed
+  const FAN_SKINS = fanCharacters.map(fc => ({
+    shape: fc.imageUrl ? 'fan_image' : 'badge_emoji',
+    emoji: fc.emoji || '⭐',
+    price: fc.price ?? 100,
+    ...fc,
+    id: fc.id.startsWith('fan_') ? fc.id : 'fan_' + fc.id,
+    adminAuto: true,
+    fanChar: true,
+  }));
+
+  const MEGA_COLLECTION = [
+    ...TOXIC_SKINS, ...COLOR_SKINS, ...NUMBER_SKINS, ...FLAG_SKINS,
+    ...EMOJI_COLLECTION_SKINS, ...SPORTS_SKINS, ...AI_PACK, ...CUTE_SKINS
+  ];
+
+  // ── Nöron — Dijital Küre Karakteri ──────────────────────────────────
+  // AI karakterlerinin beyin merkezi. Hafif şeffaf, mavi dijital küre.
+  // Geliştirici Modunda oyunun en hızlı hareket eden karakteri olur ve
+  // periyodik "göz kırpma" Easter Egg animasyonu gösterir.
+  const NEURON_SKIN = {
+    id:'neuron', name:'Nöron', price:200, shape:'neuron',
+    color:'rgba(80,200,255,0.55)', glow:'#4ee1ff',
+    adminAuto:true,
+    trailFx:{ type:'blue_spark', interval: ADMIN_MODE ? 0.02 : 0.06 },
+  };
+  SKINS.push(NEURON_SKIN);
+  SKINS.push(...MEGA_COLLECTION, ...FAN_SKINS);
+
+  // Maps a secret URL code (?code=...) to what it unlocks
+  const SECRET_CODES = {
+    'GS2026MASTER':  { type:'owner_all' },
+    'YTCREATOR2026': { type:'creator_all', platform:'youtube' },
+    'TTCREATOR2026': { type:'creator_all', platform:'tiktok' },
+  };
+  YT_GIFT_SKINS.forEach(s => { SECRET_CODES[s.redeemCode] = { type:'gift', skinId:s.id }; });
+  TT_GIFT_SKINS.forEach(s => { SECRET_CODES[s.redeemCode] = { type:'gift', skinId:s.id }; });
+  MEGA_COLLECTION.forEach(s => { SECRET_CODES['gift_' + s.id] = { type:'gift', skinId:s.id }; });
+  FAN_SKINS.forEach(s => { SECRET_CODES['gift_' + s.id] = { type:'gift', skinId:s.id }; });
+
+  // Reads ?code=... once on load and permanently unlocks whatever it matches.
+  // Safe to call even with no/garbage code — does nothing in that case.
+  function processActivationCode(){
+    try{
+      const code = new URLSearchParams(window.location.search).get('code');
+      if (!code) return;
+      const entry = SECRET_CODES[code];
+      if (!entry) return;
+      if (entry.type === 'owner_all'){
+        localStorage.setItem('kk_owner_unlocked', 'true');
+        alert('🔓 Geliştirici modu etkinleşti! Gizli amblemler dükkanda açıldı kanka!');
+      } else if (entry.type === 'creator_all'){
+        localStorage.setItem('kk_' + entry.platform + '_creator_unlocked', 'true');
+        alert((entry.platform === 'youtube' ? '🎬 YouTube' : '🎵 TikTok') + ' içerik üretici paketi açıldı!');
+      } else if (entry.type === 'gift'){
+        const raw = JSON.parse(localStorage.getItem('kk_owned') || '["spark"]');
+        if (!raw.includes(entry.skinId)){
+          raw.push(entry.skinId);
+          localStorage.setItem('kk_owned', JSON.stringify(raw));
+          const giftSkin = SKINS.find(s => s.id === entry.skinId);
+          alert('🎁 Hediye karakter kilidi açıldı: ' + (giftSkin ? giftSkin.name : entry.skinId) + '!');
+        }
+      } else if (entry.type === 'outfit_gift'){
+        const rawOutfits = JSON.parse(localStorage.getItem('kk_owned_outfits') || '[]');
+        if (!rawOutfits.includes(entry.outfitId)){
+          rawOutfits.push(entry.outfitId);
+          localStorage.setItem('kk_owned_outfits', JSON.stringify(rawOutfits));
+          const giftOutfit = OUTFIT_ITEMS.find(o => o.id === entry.outfitId);
+          alert('🎁 Nadir kıyafet kilidi açıldı: ' + (giftOutfit ? giftOutfit.name : entry.outfitId) + '!');
+        }
+      }
+    }catch(e){ /* malformed URL or storage error — just ignore, never break the game */ }
+  }
+  // NOTE: processActivationCode() is called further below, once OUTFIT_ITEMS
+  // and its gift codes exist too — see right after the OUTFIT_ITEMS block.
+
+  // Merges in anything the player is automatically entitled to via an unlocked
+  // owner/creator flag, so they don't have to re-redeem it every visit.
+  function applyUnlockFlags(ownedArr){
+    const ownerOn = localStorage.getItem('kk_owner_unlocked') === 'true';
+    const ytOn = localStorage.getItem('kk_yt_creator_unlocked') === 'true';
+    const ttOn = localStorage.getItem('kk_tt_creator_unlocked') === 'true';
+    SKINS.forEach(s=>{
+      if (ownerOn && s.ownerOnly && !ownedArr.includes(s.id)) ownedArr.push(s.id);
+      if (ownerOn && (s.adminAuto || s.fanChar) && !ownedArr.includes(s.id)) ownedArr.push(s.id);
+      if (ytOn && s.creatorOnly === 'youtube' && !ownedArr.includes(s.id)) ownedArr.push(s.id);
+      if (ttOn && s.creatorOnly === 'tiktok' && !ownedArr.includes(s.id)) ownedArr.push(s.id);
+    });
+    return ownedArr;
+  }
+
+  // Outfits are universal cosmetics: any character (regardless of shape) can wear any of them.
+  const OUTFIT_ITEMS = [
+    { id:'jersey',     name:'Forma',       emoji:'👕', price:10 },
+    { id:'scarf',      name:'Atkı',        emoji:'🧣', price:10 },
+    { id:'glasses',    name:'Gözlük',      emoji:'🕶️', price:15 },
+    { id:'headphones', name:'Kulaklık',    emoji:'🎧', price:15 },
+    { id:'crown',      name:'Kral Tacı',   emoji:'👑', price:25 },
+    { id:'bowtie',     name:'Papyon',      emoji:'🎀', price:12 },
+    { id:'halo',       name:'Melek Halesi', emoji:'😇', price:20 },
+    { id:'mustache',   name:'Bıyık',       emoji:'🥸', price:10 },
+    // Rare outfits: not purchasable with coins — only unlocked via admin access
+    // or a one-tap personal gift code, same mechanism as the rare characters.
+    { id:'gold_crown',   name:'Altın Taç',       emoji:'👑', price:0, rare:true, adminAuto:true },
+    { id:'neon_cape',    name:'Neon Pelerin',    emoji:'🦸', price:0, rare:true, adminAuto:true },
+    { id:'diamond_specs', name:'Elmas Gözlük',   emoji:'💎', price:0, rare:true, adminAuto:true },
+    { id:'rainbow_hat',  name:'Gökkuşağı Şapka', emoji:'🎩', price:0, rare:true, adminAuto:true },
+  ];
+
+  // ── 200 Dinamik Kıyafet ─────────────────────────────────────────────
+  // Array.from ile tek satır mantığıyla üretildi — kod dosyasını şişirmez.
+  // Her kıyafet 6 kategoriden birine girer, kendi rengi/şablonu/emojisi var.
+  // ADMIN_MODE=true olduğunda tamamı otomatik açılır (adminAuto:true).
+  (function buildGeneratedOutfits(){
+    const CAT = [
+      { name:'Efsanevi',          emojis:['👑','🏆','⚜️','💫'], colors:['#ffd700','#c0a020','#b8860b','#9c27b0','#7b1fa2'] },
+      { name:'Nadir',             emojis:['💠','🔷','❄️','🌀'], colors:['#4fc3f7','#90caf9','#b0bec5','#78909c','#546e7a'] },
+      { name:'Parlayan',          emojis:['🌟','✨','🔆','💥'], colors:['#ff7043','#ffb300','#ff5722','#ef6c00','#ffe0b2'] },
+      { name:'Dijital',           emojis:['🖥️','💾','🔌','📡'], colors:['#00e676','#00bcd4','#1de9b6','#76ff03','#69f0ae'] },
+      { name:'Neon',              emojis:['🌈','🎆','🕹️','🪩'], colors:['#ff4081','#e040fb','#40c4ff','#ccff90','#ff6e40'] },
+      { name:'Geliştirici Özel',  emojis:['⚙️','🛡️','🔑','💻'], colors:['#ff1744','#aa00ff','#00b0ff','#ffffff','#b0bec5'] },
+    ];
+    const TEMPLATES = ['gen_crown','gen_halo','gen_cape','gen_visor','gen_aura','gen_collar','gen_wings','gen_badge','gen_helmet','gen_tiara'];
+    const EMOJIS_FALLBACK = ['👑','😇','🦸','🥽','✨','💍','🦋','🏅','⛑️','💎'];
+    let globalIdx = 0;
+    CAT.forEach(cat=>{
+      const perCat = Math.round(200 / CAT.length);
+      for (let j=0; j<perCat && globalIdx<200; j++, globalIdx++){
+        const n = globalIdx + 1;
+        const numStr = String(n).padStart(3,'0');
+        const template = TEMPLATES[globalIdx % TEMPLATES.length];
+        const color = cat.colors[globalIdx % cat.colors.length];
+        const emoji = (cat.emojis[j % cat.emojis.length]) || EMOJIS_FALLBACK[globalIdx % EMOJIS_FALLBACK.length];
+        OUTFIT_ITEMS.push({
+          id: 'gen_' + numStr,
+          name: cat.name + ' Kıyafet ' + numStr,
+          emoji, price:0, rare:true, adminAuto:true,
+          genTemplate: template, color, glow: color,
+        });
+      }
+    });
+  })();
+
+  // Every rare outfit gets its own one-tap personal gift code too,
+  // e.g. ?code=gift_gold_crown — same pattern as the rare characters.
+  OUTFIT_ITEMS.forEach(o => {
+    if (o.rare) SECRET_CODES['gift_' + o.id] = { type:'outfit_gift', outfitId:o.id };
+  });
+  // Now that SKINS' gift codes AND outfit gift codes both exist, it's safe
+  // to actually read and process the URL's ?code= parameter.
+  processActivationCode();
+
+  function loadOwnedOutfits(){
+    try{ return JSON.parse(localStorage.getItem('kk_owned_outfits') || '[]'); }
+    catch(e){ return []; }
+  }
+  function saveOwnedOutfits(arr){ localStorage.setItem('kk_owned_outfits', JSON.stringify(arr)); }
+  // Grants every adminAuto outfit to the owner automatically, same idea as applyUnlockFlags for characters.
+  function applyOutfitUnlockFlags(ownedArr){
+    const ownerOn = localStorage.getItem('kk_owner_unlocked') === 'true';
+    OUTFIT_ITEMS.forEach(o=>{
+      if (ownerOn && o.adminAuto && !ownedArr.includes(o.id)) ownedArr.push(o.id);
+    });
+    return ownedArr;
+  }
+  let ownedOutfits = applyOutfitUnlockFlags(loadOwnedOutfits());
+  saveOwnedOutfits(ownedOutfits);
+
+  // Single global equip slot: whatever's equipped here shows on top of whichever
+  // character is currently selected, with no restriction on which skin can wear it.
+  let equippedOutfit = localStorage.getItem('kk_equipped_outfit') || 'none';
+  function setEquippedOutfit(id){
+    equippedOutfit = id;
+    localStorage.setItem('kk_equipped_outfit', id);
+  }
+
+  // Draws a cosmetic accessory centered on (0,0) in whatever context is currently transformed/translated there.
+  // Shared between the live game (ctx) and market preview thumbnails (pctx).
+  // ── Parametrik 200-Kıyafet Çizim Motoru ─────────────────────────────
+  // Her gen_ kıyafet ID'si, kendi template+color datasıyla bu tek fonksiyon
+  // tarafından çizilir. Yeni kategoriler eklemek için CAT/TEMPLATES genişletmek yeterli.
+  function drawDynOutfit(c, item, r){
+    c.save();
+    const cA = item.color || '#ffd700';
+    const cB = item.glow  || '#ffd700';
+    const ix  = (item.index || 1) - 1;  // 0-based index for variation
+    const t   = item.genTemplate || 'gen_halo';
+
+    c.shadowColor = cB;
+    c.shadowBlur  = Math.max(6, r * 0.4);
+
+    switch(t){
+      case 'gen_crown': case 'gen_tiara': {
+        // Procedural crown: spike count varies 3–7 with index
+        const spikes = 3 + (ix % 5);
+        const baseY  = -r * 1.05;
+        const spikeH = r * (0.45 + (ix % 3)*0.1);
+        const halfW  = r * (0.55 + (ix % 4)*0.06);
+        c.fillStyle = cA;
+        c.strokeStyle = cB;
+        c.lineWidth   = Math.max(1, r*0.04);
+        c.beginPath();
+        c.moveTo(-halfW, baseY + r*0.22);
+        c.lineTo(-halfW, baseY);
+        for (let s=0; s<spikes; s++){
+          const x = -halfW + (halfW*2/(spikes-1))*s;
+          const tip = s % 2 === 0 ? baseY - spikeH : baseY - spikeH*0.55;
+          c.lineTo(x, tip);
+          if (s < spikes-1){
+            const mx = x + halfW*2/((spikes-1)*2);
+            c.lineTo(mx, baseY);
+          }
+        }
+        c.lineTo(halfW, baseY);
+        c.lineTo(halfW, baseY + r*0.22);
+        c.closePath();
+        c.fill(); c.stroke();
+        // Gem in center
+        c.fillStyle = ix % 2 === 0 ? '#ff3b6e' : '#00e5ff';
+        c.beginPath(); c.arc(0, baseY - spikeH*0.65, r*0.09, 0, Math.PI*2); c.fill();
+        break;
+      }
+      case 'gen_halo': {
+        const y    = -r * (1.48 + (ix % 5)*0.04);
+        const rxH  = r * (0.62 + (ix % 4)*0.05);
+        const ryH  = r * (0.16 + (ix % 3)*0.03);
+        const lw   = Math.max(2, r*(0.13 + (ix%3)*0.03));
+        c.strokeStyle = cA;
+        c.lineWidth   = lw;
+        c.beginPath();
+        c.ellipse(0, y, rxH, ryH, 0, 0, Math.PI*2);
+        c.stroke();
+        // Inner shimmer ring
+        c.globalAlpha = 0.45;
+        c.strokeStyle = cB;
+        c.lineWidth   = lw * 0.4;
+        c.beginPath();
+        c.ellipse(0, y, rxH*0.7, ryH*0.7, 0, 0, Math.PI*2);
+        c.stroke();
+        c.globalAlpha = 1;
+        break;
+      }
+      case 'gen_cape': {
+        const w  = r*(1.2 + (ix%4)*0.06);
+        const y0 = -r*0.1, y1 = r*(1.7 + (ix%4)*0.12);
+        const grad = c.createLinearGradient(0, y0, 0, y1);
+        grad.addColorStop(0, cA);
+        grad.addColorStop(1, cB);
+        c.fillStyle = grad;
+        c.beginPath();
+        c.moveTo(-w*0.5, y0);
+        c.lineTo(w*0.5, y0);
+        c.lineTo(w*(0.55 + (ix%3)*0.03), y1);
+        // wavy hem using index for variation
+        const waves = 2 + (ix % 4);
+        for (let w2=waves; w2>=0; w2--){
+          const xPos = -w*0.5 + w*w2/waves;
+          const yOff = (w2 % 2 === 0) ? y1 + r*0.06 : y1 - r*0.06;
+          c.lineTo(xPos, yOff);
+        }
+        c.closePath();
+        c.fill();
+        c.shadowBlur = 0;
+        c.strokeStyle = 'rgba(255,255,255,0.35)';
+        c.lineWidth   = Math.max(1, r*0.03);
+        c.stroke();
+        break;
+      }
+      case 'gen_visor': {
+        // Digital visor / glasses hybrid
+        const half = r * 0.85;
+        const lensH = half*(0.45 + (ix%3)*0.04);
+        const lensW = half*(0.7  + (ix%4)*0.04);
+        const gap   = half*(0.14 + (ix%3)*0.02);
+        const yPos  = -half*0.15;
+        c.fillStyle   = 'rgba(0,0,0,0.85)';
+        c.strokeStyle = cA;
+        c.lineWidth   = Math.max(1.2, r*0.055);
+        // Bridge
+        c.fillRect(-gap/2, yPos-lensH*0.16, gap, lensH*0.32);
+        c.strokeRect(-gap/2, yPos-lensH*0.16, gap, lensH*0.32);
+        // Lenses (diamond or rectangle depending on index)
+        [-1, 1].forEach(side=>{
+          const cx = side*(gap/2 + lensW/2);
+          c.beginPath();
+          if (ix % 3 === 0){
+            // Rectangle
+            c.rect(cx - lensW/2, yPos - lensH/2, lensW, lensH);
+          } else if (ix % 3 === 1){
+            // Diamond
+            c.moveTo(cx, yPos-lensH/2);
+            c.lineTo(cx+lensW/2, yPos);
+            c.lineTo(cx, yPos+lensH/2);
+            c.lineTo(cx-lensW/2, yPos);
+            c.closePath();
+          } else {
+            // Oval
+            c.ellipse(cx, yPos, lensW/2, lensH/2, 0, 0, Math.PI*2);
+          }
+          c.fill(); c.stroke();
+        });
+        // Lens tint glare
+        c.fillStyle = `${cA}44`;
+        [-1, 1].forEach(side=>{
+          const cx = side*(gap/2 + lensW/2);
+          c.beginPath();
+          c.ellipse(cx - side*lensW*0.14, yPos - lensH*0.14, lensW*0.2, lensH*0.2, 0, 0, Math.PI*2);
+          c.fill();
+        });
+        break;
+      }
+      case 'gen_aura': {
+        // Glowing aura ring around the character
+        const rad = r*(1.25 + (ix%5)*0.04);
+        const segments = 8 + (ix % 8);
+        for (let s=0; s<segments; s++){
+          const ang = (s/segments)*Math.PI*2;
+          const x   = Math.cos(ang)*rad, y = Math.sin(ang)*rad;
+          c.fillStyle = cA;
+          c.globalAlpha = 0.4 + 0.3*(s%2);
+          c.beginPath();
+          c.arc(x, y, r*0.06, 0, Math.PI*2);
+          c.fill();
+        }
+        c.globalAlpha = 1;
+        break;
+      }
+      case 'gen_collar': {
+        // Ruffled collar around the base of the character
+        const y = r*0.8;
+        const petalW = r*(0.3 + (ix%3)*0.06);
+        const petals = 6 + (ix % 4);
+        for (let s=0; s<petals; s++){
+          const ang = (s/petals)*Math.PI*2;
+          const x   = Math.cos(ang)*r*0.7;
+          const py  = y + Math.sin(ang)*r*0.18;
+          c.fillStyle = s%2===0 ? cA : cB;
+          c.beginPath();
+          c.ellipse(x, py, petalW*0.5, petalW, ang, 0, Math.PI*2);
+          c.fill();
+        }
+        break;
+      }
+      case 'gen_wings': {
+        // Pixel wings flanking the character
+        const wy = -r*0.2;
+        [-1, 1].forEach(side=>{
+          const gradient = c.createLinearGradient(side*r, wy-r*0.5, side*r*2, wy+r*0.5);
+          gradient.addColorStop(0, cA);
+          gradient.addColorStop(1, `${cB}00`);
+          c.fillStyle = gradient;
+          c.beginPath();
+          c.moveTo(side*r*0.8, wy);
+          c.quadraticCurveTo(side*r*(1.4+(ix%3)*0.2), wy - r*0.7, side*r*(1.7+(ix%3)*0.15), wy - r*0.2);
+          c.quadraticCurveTo(side*r*(1.3+(ix%3)*0.15), wy + r*0.2, side*r*0.9, wy + r*0.3);
+          c.closePath();
+          c.fill();
+        });
+        break;
+      }
+      case 'gen_badge': {
+        // Dev badge / medal on the chest
+        const bx = r*0.65, by = r*0.55, br = r*(0.28+(ix%3)*0.04);
+        c.fillStyle   = cA;
+        c.strokeStyle = cB;
+        c.lineWidth   = Math.max(1.5, r*0.06);
+        if (ix % 3 === 0){
+          c.beginPath(); c.arc(bx, by, br, 0, Math.PI*2); c.fill(); c.stroke();
+        } else {
+          c.fillRect(bx-br, by-br*0.75, br*2, br*1.5);
+          c.strokeRect(bx-br, by-br*0.75, br*2, br*1.5);
+        }
+        c.shadowBlur = 0;
+        c.fillStyle = cB;
+        c.font = `bold ${br*0.9}px sans-serif`;
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.fillText((ix%9+1).toString(), bx, by);
+        break;
+      }
+      case 'gen_helmet': {
+        // Pixel helmet sitting on top
+        const hw = r*(0.85+(ix%4)*0.04);
+        const hy = -r*1.1;
+        const hh = r*(0.55+(ix%4)*0.05);
+        c.fillStyle   = cA;
+        c.strokeStyle = cB;
+        c.lineWidth   = Math.max(1.2, r*0.05);
+        c.beginPath();
+        c.moveTo(-hw/2, hy + hh*0.4);
+        c.lineTo(-hw/2, hy);
+        c.quadraticCurveTo(-hw/2, hy-hh, 0, hy-hh);
+        c.quadraticCurveTo(hw/2, hy-hh, hw/2, hy);
+        c.lineTo(hw/2, hy + hh*0.4);
+        c.closePath();
+        c.fill(); c.stroke();
+        // Visor stripe
+        c.fillStyle   = `${cB}99`;
+        c.fillRect(-hw*0.35, hy - hh*0.45, hw*0.7, hh*0.22);
+        break;
+      }
+      default: {
+        // gen_collar / any unknown → simple double ring
+        c.strokeStyle = cA;
+        c.lineWidth   = Math.max(1.5, r*0.1);
+        c.beginPath(); c.arc(0, 0, r*1.15, 0, Math.PI*2); c.stroke();
+        c.globalAlpha = 0.5;
+        c.strokeStyle = cB;
+        c.beginPath(); c.arc(0, 0, r*1.28, 0, Math.PI*2); c.stroke();
+        c.globalAlpha = 1;
+        break;
+      }
+    }
+    c.shadowBlur = 0;
+    c.restore();
+  }
+
+  function drawOutfit(c, outfitId, r){
+    // Dynamic generated outfits (gen_NNN) are routed to drawDynOutfit
+    if (outfitId.startsWith('gen_')){
+      const item = OUTFIT_ITEMS.find(o => o.id === outfitId);
+      if (item) drawDynOutfit(c, item, r);
+      return;
+    }
+    c.save();
+    switch(outfitId){
+      case 'jersey': {
+        // clip to the ball itself so the stripes never spill past its edge
+        c.beginPath();
+        c.arc(0, 0, r, 0, Math.PI*2);
+        c.clip();
+        c.strokeStyle = '#ffffff';
+        c.lineWidth = Math.max(2, r*0.18);
+        for (let i=-1;i<=1;i++){
+          c.beginPath();
+          c.moveTo(i*r*0.42, -r*1.2);
+          c.lineTo(i*r*0.42, r*1.2);
+          c.stroke();
+        }
+        break;
+      }
+      case 'scarf': {
+        const scarfW = r*1.5, scarfH = r*0.55, stripes = 4;
+        c.translate(0, r*0.6);
+        c.save();
+        c.beginPath();
+        c.rect(-scarfW/2, -scarfH/2, scarfW, scarfH);
+        c.clip();
+        for (let i=0;i<stripes;i++){
+          c.fillStyle = i % 2 === 0 ? '#ffffff' : '#cc1f1f';
+          c.fillRect(-scarfW/2, -scarfH/2 + (scarfH/stripes)*i, scarfW, scarfH/stripes);
+        }
+        c.restore();
+        c.strokeStyle = 'rgba(0,0,0,0.4)';
+        c.lineWidth = 1.5;
+        c.strokeRect(-scarfW/2, -scarfH/2, scarfW, scarfH);
+        break;
+      }
+      case 'glasses': {
+        // sized off the square's own half-extent (r*0.85) so it sits flush on cube characters
+        const half = r*0.85;
+        const lensH = half*0.5, lensW = half*0.75, gap = half*0.2;
+        const yPos = -half*0.15;
+        c.fillStyle = '#0a0a0a';
+        c.strokeStyle = '#7ee8ff';
+        c.lineWidth = Math.max(1.2, r*0.05);
+        c.fillRect(-gap/2, yPos - lensH*0.16, gap, lensH*0.32);
+        c.beginPath(); c.rect(-gap/2 - lensW, yPos - lensH/2, lensW, lensH); c.fill(); c.stroke();
+        c.beginPath(); c.rect(gap/2, yPos - lensH/2, lensW, lensH); c.fill(); c.stroke();
+        c.fillStyle = 'rgba(150,220,255,0.55)';
+        c.fillRect(-gap/2 - lensW + lensW*0.15, yPos - lensH/2 + lensH*0.15, lensW*0.32, lensH*0.32);
+        c.fillRect(gap/2 + lensW*0.15, yPos - lensH/2 + lensH*0.15, lensW*0.32, lensH*0.32);
+        break;
+      }
+      case 'headphones': {
+        const half = r*0.85;
+        const bandY = -half*0.95;
+        c.strokeStyle = '#1a1a1a';
+        c.lineWidth = Math.max(2.5, r*0.18);
+        c.beginPath();
+        c.moveTo(-half, bandY + half*0.45);
+        c.quadraticCurveTo(0, bandY - half*0.3, half, bandY + half*0.45);
+        c.stroke();
+        const cupR = half*0.34;
+        [[-half, half*0.05], [half, half*0.05]].forEach(([cx, cy])=>{
+          c.beginPath();
+          c.fillStyle = '#1a1a1a';
+          c.arc(cx, cy, cupR, 0, Math.PI*2);
+          c.fill();
+          c.lineWidth = Math.max(1.5, r*0.05);
+          c.strokeStyle = '#7ee8ff';
+          c.stroke();
+        });
+        break;
+      }
+      case 'crown': {
+        const w = r*1.1, baseY = -r*1.05, spikeH = r*0.5;
+        c.fillStyle = '#ffd700';
+        c.strokeStyle = '#b8860b';
+        c.lineWidth = Math.max(1, r*0.05);
+        c.beginPath();
+        c.moveTo(-w/2, baseY + r*0.22);
+        c.lineTo(-w/2, baseY);
+        c.lineTo(-w*0.3, baseY - spikeH*0.55);
+        c.lineTo(-w*0.15, baseY);
+        c.lineTo(0, baseY - spikeH);
+        c.lineTo(w*0.15, baseY);
+        c.lineTo(w*0.3, baseY - spikeH*0.55);
+        c.lineTo(w/2, baseY);
+        c.lineTo(w/2, baseY + r*0.22);
+        c.closePath();
+        c.fill();
+        c.stroke();
+        c.fillStyle = '#ff3b3b';
+        c.beginPath();
+        c.arc(0, baseY - spikeH*0.62, r*0.09, 0, Math.PI*2);
+        c.fill();
+        break;
+      }
+      case 'bowtie': {
+        const w = r*0.95, h = r*0.48, y = r*0.95;
+        c.fillStyle = '#d8232a';
+        c.strokeStyle = 'rgba(0,0,0,0.35)';
+        c.lineWidth = 1;
+        c.beginPath();
+        c.moveTo(-w/2, y - h/2);
+        c.lineTo(-w/2, y + h/2);
+        c.lineTo(-r*0.05, y);
+        c.closePath();
+        c.fill(); c.stroke();
+        c.beginPath();
+        c.moveTo(w/2, y - h/2);
+        c.lineTo(w/2, y + h/2);
+        c.lineTo(r*0.05, y);
+        c.closePath();
+        c.fill(); c.stroke();
+        c.fillStyle = '#7a1015';
+        c.beginPath();
+        c.arc(0, y, h*0.28, 0, Math.PI*2);
+        c.fill();
+        break;
+      }
+      case 'halo': {
+        const y = -r*1.55;
+        c.strokeStyle = '#ffe9a8';
+        c.lineWidth = Math.max(2, r*0.16);
+        c.shadowColor = '#fff3c4';
+        c.shadowBlur = 10;
+        c.beginPath();
+        c.ellipse(0, y, r*0.7, r*0.22, 0, 0, Math.PI*2);
+        c.stroke();
+        c.shadowBlur = 0;
+        break;
+      }
+      case 'mustache': {
+        const y = r*0.05;
+        c.strokeStyle = '#3a2a1d';
+        c.lineWidth = Math.max(2, r*0.14);
+        c.lineCap = 'round';
+        c.beginPath();
+        c.moveTo(0, y);
+        c.quadraticCurveTo(-r*0.45, y - r*0.05, -r*0.85, y - r*0.32);
+        c.stroke();
+        c.beginPath();
+        c.moveTo(0, y);
+        c.quadraticCurveTo(r*0.45, y - r*0.05, r*0.85, y - r*0.32);
+        c.stroke();
+        break;
+      }
+      case 'gold_crown': {
+        const w = r*1.3, baseY = -r*1.1, spikeH = r*0.65;
+        c.shadowColor = '#ffd700';
+        c.shadowBlur = Math.max(8, r*0.6);
+        c.fillStyle = '#ffd700';
+        c.strokeStyle = '#fff3c4';
+        c.lineWidth = Math.max(1.2, r*0.05);
+        c.beginPath();
+        c.moveTo(-w/2, baseY + r*0.25);
+        c.lineTo(-w/2, baseY);
+        c.lineTo(-w*0.33, baseY - spikeH*0.6);
+        c.lineTo(-w*0.16, baseY);
+        c.lineTo(0, baseY - spikeH);
+        c.lineTo(w*0.16, baseY);
+        c.lineTo(w*0.33, baseY - spikeH*0.6);
+        c.lineTo(w/2, baseY);
+        c.lineTo(w/2, baseY + r*0.25);
+        c.closePath();
+        c.fill();
+        c.stroke();
+        c.shadowBlur = 0;
+        c.fillStyle = '#e0224b';
+        [[-w*0.33, -spikeH*0.62], [0, -spikeH*1.02], [w*0.33, -spikeH*0.62]].forEach(([dx,dy])=>{
+          c.beginPath();
+          c.arc(dx, baseY + dy, r*0.1, 0, Math.PI*2);
+          c.fill();
+        });
+        break;
+      }
+      case 'neon_cape': {
+        const w = r*1.35, y0 = -r*0.1, y1 = r*1.9;
+        c.shadowColor = '#00e5ff';
+        c.shadowBlur = Math.max(10, r*0.7);
+        const grad = c.createLinearGradient(0, y0, 0, y1);
+        grad.addColorStop(0, '#00e5ff');
+        grad.addColorStop(1, '#7c4dff');
+        c.fillStyle = grad;
+        c.beginPath();
+        c.moveTo(-w*0.5, y0);
+        c.lineTo(w*0.5, y0);
+        c.lineTo(w*0.62, y1);
+        c.lineTo(w*0.2, y1*0.82);
+        c.lineTo(0, y1);
+        c.lineTo(-w*0.2, y1*0.82);
+        c.lineTo(-w*0.62, y1);
+        c.closePath();
+        c.fill();
+        c.shadowBlur = 0;
+        c.strokeStyle = 'rgba(255,255,255,0.6)';
+        c.lineWidth = Math.max(1, r*0.04);
+        c.stroke();
+        break;
+      }
+      case 'diamond_specs': {
+        const half = r*0.85;
+        const lensH = half*0.55, lensW = half*0.8, gap = half*0.18;
+        const yPos = -half*0.15;
+        c.shadowColor = '#8fe9ff';
+        c.shadowBlur = Math.max(8, r*0.55);
+        c.fillStyle = 'rgba(20,30,40,0.9)';
+        c.strokeStyle = '#cfffff';
+        c.lineWidth = Math.max(1.2, r*0.05);
+        c.fillRect(-gap/2, yPos - lensH*0.16, gap, lensH*0.32);
+        [-1, 1].forEach(side=>{
+          const cx = side * (gap/2 + lensW/2);
+          c.beginPath();
+          c.moveTo(cx, yPos - lensH/2);
+          c.lineTo(cx + lensW/2, yPos);
+          c.lineTo(cx, yPos + lensH/2);
+          c.lineTo(cx - lensW/2, yPos);
+          c.closePath();
+          c.fill();
+          c.stroke();
+        });
+        c.shadowBlur = 0;
+        c.fillStyle = 'rgba(255,255,255,0.85)';
+        [-1, 1].forEach(side=>{
+          const cx = side * (gap/2 + lensW/2);
+          c.beginPath();
+          c.arc(cx - side*lensW*0.15, yPos - lensH*0.15, lensW*0.1, 0, Math.PI*2);
+          c.fill();
+        });
+        break;
+      }
+      case 'rainbow_hat': {
+        const brimY = -r*0.95, crownTopY = -r*1.85, w = r*1.25;
+        c.shadowColor = '#ffffff';
+        c.shadowBlur = Math.max(6, r*0.4);
+        c.fillStyle = '#1a1a1a';
+        c.beginPath();
+        c.ellipse(0, brimY, w*0.62, w*0.18, 0, 0, Math.PI*2);
+        c.fill();
+        c.fillRect(-w*0.32, crownTopY, w*0.64, brimY - crownTopY);
+        c.shadowBlur = 0;
+        const bandColors = ['#ff3b3b','#ff9a3b','#ffe93b','#3bff6b','#3bb8ff','#7c4dff'];
+        const bandH = (brimY - crownTopY) * 0.28;
+        const bandY = brimY - bandH - 2;
+        const segW = (w*0.64) / bandColors.length;
+        bandColors.forEach((col, i)=>{
+          c.fillStyle = col;
+          c.fillRect(-w*0.32 + i*segW, bandY, segW + 0.5, bandH);
+        });
+        break;
+      }
+    }
+    c.restore();
+  }
+
+  // Returns the color/glow to actually render for a skin right now.
+  // Static skins just return their fixed colors; the rainbow skin cycles hue over time.
+  function getRenderColors(skin, t){
+    if (skin.special === 'rainbow'){
+      const hue = (t * 0.06) % 360;
+      const c = `hsl(${hue}, 95%, 60%)`;
+      return { color: c, glow: c };
+    }
+    return { color: skin.color, glow: skin.glow };
+  }
+
+  // Deterministic 0..1 pseudo-random value from a seed, used for the glitch cube's jitter
+  function pseudoRandom(seed){
+    const x = Math.sin(seed * 999.123) * 10000;
+    return x - Math.floor(x);
+  }
+
+  function loadOwned(){
+    try{
+      const raw = JSON.parse(localStorage.getItem('kk_owned') || '["spark"]');
+      if (!raw.includes('spark')) raw.push('spark');
+      return raw;
+    }catch(e){ return ['spark']; }
+  }
+  function saveOwned(arr){ localStorage.setItem('kk_owned', JSON.stringify(arr)); }
+
+  // Owner gets unlimited gold every time the game loads; everyone else keeps
+  // their real, earned balance (starts at 0, grows from gameplay as normal).
+  // ── ADMIN_MODE bootstrap ─────────────────────────────────────────────
+  // ADMIN_MODE is defined at the very top of the script (above this IIFE).
+  // Here we sync it into localStorage so the existing flag-based helpers
+  // (applyUnlockFlags, renderSkinGrid, etc.) keep working without changes.
+  if (ADMIN_MODE) {
+    localStorage.setItem('kk_owner_unlocked', 'true');
+  }
+
+  let coins = ADMIN_MODE ? 999999 : parseInt(localStorage.getItem('kk_coins') || '0', 10);
+  if (ADMIN_MODE) localStorage.setItem('kk_coins', coins);
+
+  let owned = applyUnlockFlags(loadOwned());
+  // ADMIN_MODE: force-own every single SKIN and OUTFIT in one pass,
+  // regardless of price, rarity, ownerOnly/adminAuto/giftOnly flags.
+  if (ADMIN_MODE) {
+    SKINS.forEach(s=>{ if (!owned.includes(s.id)) owned.push(s.id); });
+    OUTFIT_ITEMS.forEach(o=>{ if (!ownedOutfits.includes(o.id)) ownedOutfits.push(o.id); });
+    saveOwnedOutfits(ownedOutfits);
+  }
+  saveOwned(owned);
+
+  let selectedSkinId = localStorage.getItem('kk_selected_skin') || 'spark';
+  if (!owned.includes(selectedSkinId)) selectedSkinId = 'spark';
+
+  function currentSkin(){ return SKINS.find(s => s.id === selectedSkinId) || SKINS[0]; }
+  function saveCoins(){
+    // Never let coins drop if ADMIN_MODE is on
+    if (ADMIN_MODE) coins = 999999;
+    localStorage.setItem('kk_coins', coins);
+  }
+  // Hard gold refresh every second — ADMIN_MODE makes coins unspendable.
+  setInterval(()=>{
+    if (ADMIN_MODE) {
+      coins = 999999;
+      localStorage.setItem('kk_coins', coins);
+      updateCoinHud();
+    }
+  }, 1000);
+  function updateCoinHud(){
+    coinsHudEl.textContent = '🪙 ' + coins;
+    marketCoinsEl.textContent = '🪙 ' + coins;
+  }
+
+  function drawSkinPreview(canvasEl, skin){
+    const pctx = canvasEl.getContext('2d');
+    const w = canvasEl.width, h = canvasEl.height;
+    pctx.clearRect(0,0,w,h);
+    pctx.save();
+    pctx.translate(w/2,h/2);
+    const r = w*0.32;
+
+    if (skin.special === 'rainbow'){
+      // static rainbow sweep made of colored wedges, since the card preview doesn't need to animate
+      const segments = 24;
+      for (let i=0;i<segments;i++){
+        const hue = (i/segments)*360;
+        pctx.beginPath();
+        pctx.moveTo(0,0);
+        pctx.arc(0,0,r, (i/segments)*Math.PI*2, ((i+1)/segments)*Math.PI*2);
+        pctx.closePath();
+        pctx.fillStyle = `hsl(${hue},95%,60%)`;
+        pctx.fill();
+      }
+      pctx.shadowColor = '#ffffff';
+      pctx.shadowBlur = 10;
+      pctx.beginPath();
+      pctx.arc(0,0,r*0.55,0,Math.PI*2);
+      pctx.fillStyle = 'rgba(11,15,26,0.0)';
+      pctx.restore();
+      return;
+    }
+
+    pctx.shadowColor = skin.glow;
+    pctx.shadowBlur = 12;
+    pctx.fillStyle = skin.color;
+    switch(skin.shape){
+      case 'circle':
+        if (skin.special === 'ghost'){
+          for (let i=3;i>=1;i--){
+            pctx.globalAlpha = 0.14*i;
+            pctx.shadowBlur = 0;
+            pctx.beginPath();
+            pctx.arc(-i*6, i*4, r*0.8, 0, Math.PI*2);
+            pctx.fillStyle = '#ffffff';
+            pctx.fill();
+          }
+          pctx.globalAlpha = 1;
+          pctx.shadowColor = '#ffffff';
+          pctx.shadowBlur = 12;
+          pctx.beginPath();
+          pctx.arc(0,0,r,0,Math.PI*2);
+          pctx.fillStyle = 'rgba(255,255,255,0.6)';
+          pctx.fill();
+        } else if (skin.special === 'void'){
+          pctx.shadowBlur = 0;
+          pctx.beginPath();
+          pctx.arc(0,0,r*1.3,0,Math.PI*2);
+          pctx.lineWidth = 2.5;
+          pctx.strokeStyle = skin.ringColor || '#8b3dff';
+          pctx.stroke();
+          pctx.shadowColor = '#000000';
+          pctx.shadowBlur = 16;
+          pctx.beginPath();
+          pctx.arc(0,0,r,0,Math.PI*2);
+          pctx.fillStyle = skin.color;
+          pctx.fill();
+        } else if (skin.special === 'pulsar'){
+          pctx.globalAlpha = 0.28;
+          pctx.beginPath();
+          pctx.arc(0,0,r*1.5,0,Math.PI*2);
+          pctx.fillStyle = skin.glow;
+          pctx.fill();
+          pctx.globalAlpha = 1;
+          pctx.beginPath();
+          pctx.arc(0,0,r,0,Math.PI*2);
+          pctx.fillStyle = skin.color;
+          pctx.fill();
+        } else if (skin.special === 'lion' || skin.special === 'canary' || skin.special === 'eagle' || skin.special === 'toxic'){
+          pctx.shadowBlur = 0;
+          const grad = pctx.createLinearGradient(-r, -r, r, r);
+          grad.addColorStop(0, skin.gradFrom);
+          grad.addColorStop(1, skin.gradTo);
+          pctx.beginPath();
+          pctx.arc(0,0,r,0,Math.PI*2);
+          pctx.fillStyle = grad;
+          pctx.fill();
+        } else if (skin.special === 'lava'){
+          pctx.shadowBlur = 0;
+          pctx.beginPath(); pctx.arc(0,0,r,0,Math.PI*2); pctx.fillStyle = '#7a1100'; pctx.fill();
+          pctx.beginPath(); pctx.arc(0,0,r*0.6,0,Math.PI*2); pctx.fillStyle = '#ff3a1f'; pctx.fill();
+          pctx.beginPath(); pctx.arc(0,0,r*0.28,0,Math.PI*2); pctx.fillStyle = '#ffae00'; pctx.fill();
+        } else if (skin.special === 'portal'){
+          pctx.shadowBlur = 0;
+          pctx.beginPath(); pctx.arc(0,0,r,0,Math.PI*2); pctx.fillStyle = '#000000'; pctx.fill();
+          pctx.shadowColor = '#ff1744';
+          pctx.shadowBlur = 12;
+          pctx.lineWidth = 1.8;
+          pctx.strokeStyle = '#ff1744';
+          pctx.beginPath(); pctx.arc(0,0,r,0,Math.PI*2); pctx.stroke();
+        } else {
+          pctx.beginPath(); pctx.arc(0,0,r,0,Math.PI*2); pctx.fill();
+        }
+        break;
+      case 'cloud':
+        pctx.shadowBlur = 8;
+        pctx.fillStyle = skin.color;
+        pctx.beginPath();
+        pctx.arc(-r*0.5, r*0.15, r*0.55, 0, Math.PI*2);
+        pctx.arc(0, -r*0.25, r*0.65, 0, Math.PI*2);
+        pctx.arc(r*0.5, r*0.15, r*0.55, 0, Math.PI*2);
+        pctx.arc(0, r*0.35, r*0.7, 0, Math.PI*2);
+        pctx.fill();
+        pctx.shadowBlur = 0;
+        pctx.strokeStyle = '#9fb4ff';
+        pctx.lineWidth = 1.6;
+        pctx.beginPath();
+        pctx.moveTo(-r*0.1, r*0.1);
+        pctx.lineTo(r*0.15, r*0.35);
+        pctx.lineTo(-r*0.05, r*0.4);
+        pctx.lineTo(r*0.2, r*0.75);
+        pctx.stroke();
+        break;
+      case 'hexagon':
+        pctx.beginPath();
+        for (let i=0;i<6;i++){
+          const ang = (Math.PI/3)*i - Math.PI/2;
+          const px = r*Math.cos(ang), py = r*Math.sin(ang);
+          if (i===0) pctx.moveTo(px,py); else pctx.lineTo(px,py);
+        }
+        pctx.closePath();
+        pctx.fill();
+        break;
+      case 'square':
+        pctx.rotate(0.4);
+        if (skin.special === 'glitch'){
+          pctx.shadowBlur = 0;
+          pctx.fillStyle = '#ff2d4d';
+          pctx.fillRect(-r*0.85-2,-r*0.85,r*1.7,r*1.7);
+          pctx.fillStyle = '#2d9bff';
+          pctx.fillRect(-r*0.85+2,-r*0.85,r*1.7,r*1.7);
+          pctx.globalAlpha = 0.85;
+          pctx.fillStyle = '#10131a';
+          pctx.fillRect(-r*0.85,-r*0.85,r*1.7,r*1.7);
+          pctx.globalAlpha = 1;
+        } else {
+          pctx.fillRect(-r*0.85,-r*0.85,r*1.7,r*1.7);
+        }
+        if (skin.special === 'cybercube'){
+          pctx.shadowBlur = 0;
+          pctx.strokeStyle = 'rgba(0,0,0,0.55)';
+          pctx.lineWidth = 1.5;
+          for (let i=-1;i<=1;i++){
+            pctx.beginPath();
+            pctx.moveTo(i*r*0.5, -r*0.85);
+            pctx.lineTo(i*r*0.5, r*0.85);
+            pctx.stroke();
+          }
+        }
+        break;
+      case 'diamond':
+        pctx.beginPath();
+        pctx.moveTo(0,-r*1.3); pctx.lineTo(r*0.85,0); pctx.lineTo(0,r*1.3); pctx.lineTo(-r*0.85,0);
+        pctx.closePath(); pctx.fill();
+        break;
+      case 'triangle':
+        pctx.beginPath();
+        pctx.moveTo(0,-r*1.3); pctx.lineTo(r*1.05,r*1.0); pctx.lineTo(-r*1.05,r*1.0);
+        pctx.closePath(); pctx.fill();
+        break;
+      case 'pacman':
+        pctx.beginPath();
+        pctx.arc(0, 0, r, 0.2*Math.PI, 1.8*Math.PI);
+        pctx.lineTo(0, 0);
+        pctx.closePath();
+        pctx.fill();
+        pctx.shadowBlur = 0;
+        pctx.fillStyle = '#000000';
+        pctx.beginPath(); pctx.arc(0, -r*0.4, r*0.15, 0, Math.PI*2); pctx.fill();
+        break;
+      case 'ghost_enemy':
+        pctx.beginPath();
+        pctx.moveTo(-r, r);
+        pctx.lineTo(-r, -r*0.2);
+        pctx.bezierCurveTo(-r, -r*1.1, r, -r*1.1, r, -r*0.2);
+        pctx.lineTo(r, r);
+        pctx.lineTo(r*0.5, r*0.7);
+        pctx.lineTo(0, r);
+        pctx.lineTo(-r*0.5, r*0.7);
+        pctx.closePath();
+        pctx.fill();
+        pctx.shadowBlur = 0;
+        pctx.fillStyle = '#ffffff';
+        pctx.beginPath(); pctx.arc(-r*0.3, -r*0.2, r*0.25, 0, Math.PI*2); pctx.arc(r*0.3, -r*0.2, r*0.25, 0, Math.PI*2); pctx.fill();
+        pctx.fillStyle = '#0026ff';
+        pctx.beginPath(); pctx.arc(-r*0.25, -r*0.2, r*0.12, 0, Math.PI*2); pctx.arc(r*0.35, -r*0.2, r*0.12, 0, Math.PI*2); pctx.fill();
+        break;
+      case 'ms_pacman':
+        pctx.beginPath();
+        pctx.arc(0, 0, r, 0.2*Math.PI, 1.8*Math.PI);
+        pctx.lineTo(0, 0);
+        pctx.closePath();
+        pctx.fill();
+        pctx.shadowBlur = 0;
+        pctx.fillStyle = '#000000';
+        pctx.beginPath(); pctx.arc(0, -r*0.4, r*0.15, 0, Math.PI*2); pctx.fill();
+        pctx.fillStyle = '#ff2d55';
+        pctx.save();
+        pctx.translate(-r*0.3, -r*0.8);
+        pctx.beginPath();
+        pctx.moveTo(0, 0); pctx.lineTo(-r*0.3, -r*0.2); pctx.lineTo(-r*0.3, r*0.2);
+        pctx.closePath(); pctx.fill();
+        pctx.beginPath();
+        pctx.moveTo(0, 0); pctx.lineTo(r*0.3, -r*0.2); pctx.lineTo(r*0.3, r*0.2);
+        pctx.closePath(); pctx.fill();
+        pctx.beginPath(); pctx.arc(0, 0, 3, 0, Math.PI*2); pctx.fill();
+        pctx.restore();
+        break;
+      case 'ghost_king':
+        pctx.beginPath();
+        pctx.moveTo(-r*1.1, r);
+        pctx.lineTo(-r*1.1, -r*0.1);
+        pctx.bezierCurveTo(-r*1.1, -r*1.2, r*1.1, -r*1.2, r*1.1, -r*0.1);
+        pctx.lineTo(r*1.1, r);
+        pctx.lineTo(r*0.6, r*0.7);
+        pctx.lineTo(0, r);
+        pctx.lineTo(-r*0.6, r*0.7);
+        pctx.closePath();
+        pctx.fill();
+        pctx.shadowBlur = 0;
+        pctx.fillStyle = '#ffffff';
+        pctx.beginPath(); pctx.arc(-r*0.35, -r*0.2, r*0.25, 0, Math.PI*2); pctx.arc(r*0.35, -r*0.2, r*0.25, 0, Math.PI*2); pctx.fill();
+        pctx.fillStyle = '#da00ff';
+        pctx.beginPath(); pctx.arc(-r*0.3, -r*0.2, r*0.12, 0, Math.PI*2); pctx.arc(r*0.4, -r*0.2, r*0.12, 0, Math.PI*2); pctx.fill();
+        pctx.fillStyle = '#ffd700';
+        pctx.strokeStyle = '#ffffff';
+        pctx.lineWidth = 1;
+        pctx.beginPath();
+        pctx.moveTo(-r*0.6, -r*1.1);
+        pctx.lineTo(-r*0.6, -r*1.5);
+        pctx.lineTo(-r*0.3, -r*1.3);
+        pctx.lineTo(0, -r*1.7);
+        pctx.lineTo(r*0.3, -r*1.3);
+        pctx.lineTo(r*0.6, -r*1.5);
+        pctx.lineTo(r*0.6, -r*1.1);
+        pctx.closePath();
+        pctx.fill(); pctx.stroke();
+        break;
+      case 'trex_dino':
+        pctx.save();
+        pctx.translate(-r*0.2, 0);
+        pctx.fillRect(-r*0.2, -r*1.0, r*1.1, r*0.4);
+        pctx.fillRect(-r*0.2, -r*0.6, r*0.8, r*0.2);
+        pctx.fillStyle = '#222222';
+        pctx.fillRect(r*0.1, -r*0.9, r*0.15, r*0.15);
+        pctx.fillStyle = skin.color;
+        pctx.fillRect(-r*0.6, -r*0.4, r*1.0, r*0.8);
+        pctx.fillRect(-r*1.0, -r*0.2, r*0.4, r*0.4);
+        pctx.fillRect(-r*1.2, 0, r*0.2, r*0.2);
+        pctx.fillRect(r*0.4, -r*0.2, r*0.2, r*0.1);
+        pctx.fillRect(-r*0.4, r*0.4, r*0.2, r*0.4);
+        pctx.fillRect(0, r*0.4, r*0.2, r*0.4);
+        pctx.restore();
+        break;
+      case 'google_balloon':
+        pctx.save();
+        pctx.fillStyle = skin.color;
+        pctx.beginPath();
+        pctx.arc(0, -r*0.2, r*0.8, 0, Math.PI*2);
+        pctx.fill();
+        pctx.fillStyle = '#ffffff';
+        pctx.fillRect(-r*0.15, -r*0.9, r*0.3, r*1.3);
+        pctx.strokeStyle = '#5f6368';
+        pctx.lineWidth = 2;
+        pctx.beginPath();
+        pctx.moveTo(-r*0.3, r*0.4); pctx.lineTo(-r*0.2, r*0.8);
+        pctx.moveTo(r*0.3, r*0.4); pctx.lineTo(r*0.2, r*0.8);
+        pctx.stroke();
+        pctx.fillStyle = '#a1a5ab';
+        pctx.fillRect(-r*0.2, r*0.7, r*0.4, r*0.3);
+        pctx.restore();
+        break;
+      case 'google_cloud':
+        pctx.save();
+        pctx.fillStyle = '#ffffff';
+        pctx.beginPath();
+        pctx.arc(-r*0.4, r*0.2, r*0.5, 0, Math.PI*2);
+        pctx.arc(r*0.4, r*0.2, r*0.5, 0, Math.PI*2);
+        pctx.arc(0, -r*0.1, r*0.6, 0, Math.PI*2);
+        pctx.closePath();
+        pctx.fill();
+        pctx.strokeStyle = '#333333';
+        pctx.lineWidth = 2;
+        pctx.beginPath();
+        pctx.arc(-r*0.2, -r*0.1, 2, 0, Math.PI, true);
+        pctx.arc(r*0.2, -r*0.1, 2, 0, Math.PI, true);
+        pctx.stroke();
+        pctx.beginPath();
+        pctx.arc(0, r*0.1, r*0.15, 0, Math.PI);
+        pctx.stroke();
+        pctx.fillStyle = '#fbbc05';
+        pctx.beginPath();
+        pctx.arc(0, -r*1.0, r*0.6, Math.PI, 0);
+        pctx.closePath();
+        pctx.fill();
+        pctx.strokeStyle = '#333333';
+        pctx.lineWidth = 2;
+        pctx.beginPath();
+        pctx.moveTo(0, -r*1.0);
+        pctx.lineTo(0, -r*0.5);
+        pctx.stroke();
+        pctx.restore();
+        break;
+      case 'space_invader': {
+        pctx.save();
+        pctx.fillStyle = skin.color;
+        const p = r * 0.2;
+        pctx.fillRect(-2*p, -4*p, p, p); pctx.fillRect(1*p, -4*p, p, p);
+        pctx.fillRect(-3*p, -3*p, p, p); pctx.fillRect(2*p, -3*p, p, p);
+        pctx.fillRect(-3*p, -2*p, 6*p, p);
+        pctx.fillRect(-4*p, -p, 8*p, p);
+        pctx.fillRect(-5*p, 0, 10*p, p);
+        pctx.fillRect(-5*p, p, p, p); pctx.fillRect(-3*p, p, 6*p, p); pctx.fillRect(4*p, p, p, p);
+        pctx.fillRect(-5*p, 2*p, p, p); pctx.fillRect(-1*p, 2*p, 2*p, p); pctx.fillRect(4*p, 2*p, p, p);
+        pctx.fillRect(-3*p, 3*p, p, p); pctx.fillRect(-2*p, 3*p, p, p); pctx.fillRect(1*p, 3*p, p, p); pctx.fillRect(2*p, 3*p, p, p);
+        pctx.fillStyle = '#111111';
+        pctx.fillRect(-2*p, -p, p, p); pctx.fillRect(1*p, -p, p, p);
+        pctx.restore();
+        break;
+      }
+      case 'emoji':
+        pctx.font = (r*1.5) + 'px serif';
+        pctx.textAlign = 'center';
+        pctx.textBaseline = 'middle';
+        pctx.fillText(skin.emoji, 0, r*0.08);
+        break;
+      case 'flat_circle':
+        pctx.beginPath();
+        pctx.arc(0, 0, r, 0, Math.PI*2);
+        pctx.fillStyle = skin.color;
+        pctx.fill();
+        if (skin.color === '#ffffff' || skin.color === '#1a1a1a'){
+          pctx.shadowBlur = 0;
+          pctx.strokeStyle = 'rgba(255,255,255,0.25)';
+          pctx.lineWidth = 1.5;
+          pctx.stroke();
+        }
+        break;
+      case 'text_circle':
+        pctx.beginPath();
+        pctx.arc(0, 0, r, 0, Math.PI*2);
+        pctx.fillStyle = skin.color;
+        pctx.fill();
+        pctx.shadowBlur = 0;
+        pctx.fillStyle = '#ffd23f';
+        pctx.font = 'bold ' + (r*0.85) + 'px sans-serif';
+        pctx.textAlign = 'center';
+        pctx.textBaseline = 'middle';
+        pctx.fillText(skin.label, 0, r*0.05);
+        break;
+      case 'badge_emoji':
+        // Clip to a perfect circle so flags/emoji always read as a smooth round badge
+        pctx.save();
+        pctx.beginPath();
+        pctx.arc(0, 0, r, 0, Math.PI*2);
+        pctx.clip();
+        pctx.fillStyle = skin.color;
+        pctx.fillRect(-r, -r, r*2, r*2);
+        pctx.font = (r*1.4) + 'px serif';
+        pctx.textAlign = 'center';
+        pctx.textBaseline = 'middle';
+        pctx.fillText(skin.emoji, 0, r*0.08);
+        pctx.restore();
+        break;
+      case 'noron': {
+        // Outer glow aura
+        pctx.shadowColor = '#4ee1ff';
+        pctx.shadowBlur = 18;
+        // Translucent blue sphere body
+        const sphereGrad = pctx.createRadialGradient(-r*0.3, -r*0.3, r*0.05, 0, 0, r);
+        sphereGrad.addColorStop(0, 'rgba(200,240,255,0.9)');
+        sphereGrad.addColorStop(0.4, 'rgba(100,200,255,0.65)');
+        sphereGrad.addColorStop(1, 'rgba(30,80,200,0.25)');
+        pctx.beginPath(); pctx.arc(0,0,r,0,Math.PI*2);
+        pctx.fillStyle = sphereGrad; pctx.fill();
+        pctx.shadowBlur = 0;
+        // Digital circuit lines
+        pctx.strokeStyle = 'rgba(160,230,255,0.7)';
+        pctx.lineWidth = 1;
+        [[-r*0.5,0],[r*0.5,0],[0,-r*0.5],[0,r*0.5]].forEach(([x,y])=>{
+          pctx.beginPath(); pctx.moveTo(0,0); pctx.lineTo(x,y); pctx.stroke();
+          pctx.beginPath(); pctx.arc(x,y,r*0.1,0,Math.PI*2); pctx.stroke();
+        });
+        // Core neuron dot
+        pctx.fillStyle = '#ffffff';
+        pctx.shadowColor = '#4ee1ff'; pctx.shadowBlur = 8;
+        pctx.beginPath(); pctx.arc(0,0,r*0.2,0,Math.PI*2); pctx.fill();
+        pctx.shadowBlur = 0;
+        // Highlight spec
+        pctx.fillStyle = 'rgba(255,255,255,0.8)';
+        pctx.beginPath(); pctx.arc(-r*0.28,-r*0.28,r*0.12,0,Math.PI*2); pctx.fill();
+        break;
+      }
+      case 'cute_bunny': drawCuteBunny(pctx, r); break;
+      case 'cute_cat':   drawCuteCat(pctx, r); break;
+      case 'cute_robot': drawCuteRobot(pctx, r, skin.robotColor || '#4ade80'); break;
+      case 'cute_onigiri': drawCuteOnigiri(pctx, r); break;
+      case 'cute_coffee':  drawCuteCoffee(pctx, r); break;
+      case 'cute_fire':    drawCuteFire(pctx, r); break;
+      case 'cute_heart':   drawCuteHeart(pctx, r, skin.color); break;
+      case 'cute_kawaii':  drawCuteKawaii(pctx, r); break;
+      case 'cute_clown':   drawCuteClown(pctx, r); break;
+      case 'cute_pixsmile': drawCutePixSmile(pctx, r); break;
+      case 'cute_star':    drawCuteStar(pctx, r); break;
+      case 'neuron': {
+        // Outer glow
+        pctx.shadowColor = '#4ee1ff';
+        pctx.shadowBlur = 18;
+        // Translucent body
+        pctx.globalAlpha = 0.55;
+        pctx.fillStyle = '#a8eeff';
+        pctx.beginPath(); pctx.arc(0,0,r,0,Math.PI*2); pctx.fill();
+        pctx.globalAlpha = 1;
+        // Inner bright core
+        pctx.fillStyle = '#e8fbff';
+        pctx.beginPath(); pctx.arc(-r*0.15,-r*0.18,r*0.32,0,Math.PI*2); pctx.fill();
+        pctx.shadowBlur = 0;
+        // Digital ring lines
+        pctx.strokeStyle = 'rgba(78,225,255,0.6)';
+        pctx.lineWidth = 1.2;
+        pctx.beginPath(); pctx.ellipse(0,0,r*0.95,r*0.3,0,0,Math.PI*2); pctx.stroke();
+        pctx.beginPath(); pctx.ellipse(0,0,r*0.55,r*0.95,Math.PI/3,0,Math.PI*2); pctx.stroke();
+        // Pixel eye dot (closed — blink frame for preview)
+        pctx.fillStyle = '#003366';
+        pctx.fillRect(-r*0.28,-r*0.08,r*0.56,r*0.1);
+        break;
+      }
+    }
+    if (equippedOutfit !== 'none'){
+      pctx.shadowBlur = 0;
+      pctx.globalAlpha = 1;
+      drawOutfit(pctx, equippedOutfit, r);
+    }
+    pctx.restore();
+  }
+
+  function renderSkinGrid(){
+    skinGrid.innerHTML = '';
+    const ownerOn = localStorage.getItem('kk_owner_unlocked') === 'true';
+    const ytOn = localStorage.getItem('kk_yt_creator_unlocked') === 'true';
+    const ttOn = localStorage.getItem('kk_tt_creator_unlocked') === 'true';
+    SKINS.forEach(skin=>{
+      const isOwned = owned.includes(skin.id);
+      // Hidden content: owner-only stays invisible until the dev code is redeemed,
+      // creator-only stays invisible until that platform's pass is redeemed,
+      // and gift-only stays invisible until its specific QR code is redeemed.
+      if (skin.ownerOnly && !ownerOn) return;
+      if (skin.creatorOnly === 'youtube' && !ytOn) return;
+      if (skin.creatorOnly === 'tiktok' && !ttOn) return;
+      if (skin.giftOnly && !isOwned) return;
+
+      const isSelected = skin.id === selectedSkinId;
+      const card = document.createElement('div');
+      card.className = 'skin-card' + (isSelected ? ' selected' : '');
+
+      const previewWrap = document.createElement('div');
+      previewWrap.className = 'skin-preview';
+      const previewCanvas = document.createElement('canvas');
+      previewCanvas.width = 56; previewCanvas.height = 56;
+      previewCanvas.style.width = '48px'; previewCanvas.style.height = '48px';
+      previewWrap.appendChild(previewCanvas);
+
+      const name = document.createElement('div');
+      name.className = 'skin-name';
+      name.textContent = skin.name;
+
+      const priceLabel = document.createElement('div');
+      if (isSelected){
+        priceLabel.className = 'skin-price selected-label';
+        priceLabel.textContent = 'Seçili';
+      } else if (isOwned){
+        priceLabel.className = 'skin-price owned';
+        priceLabel.textContent = 'Sahip';
+      } else {
+        priceLabel.className = 'skin-price';
+        priceLabel.textContent = '🪙 ' + skin.price;
+      }
+
+      card.appendChild(previewWrap);
+      card.appendChild(name);
+      card.appendChild(priceLabel);
+
+      card.addEventListener('click', ()=>{
+        if (isOwned){
+          selectedSkinId = skin.id;
+          localStorage.setItem('kk_selected_skin', selectedSkinId);
+          renderSkinGrid();
+        } else if (coins >= skin.price){
+          coins -= skin.price;
+          owned.push(skin.id);
+          saveOwned(owned);
+          saveCoins();
+          selectedSkinId = skin.id;
+          localStorage.setItem('kk_selected_skin', selectedSkinId);
+          updateCoinHud();
+          renderSkinGrid();
+        } else {
+          card.style.transform = 'translateX(-4px)';
+          setTimeout(()=>{ card.style.transform=''; }, 100);
+          alert('Yetersiz altın kanka!');
+        }
+      });
+
+      skinGrid.appendChild(card);
+      drawSkinPreview(previewCanvas, skin);
+    });
+  }
+
+  // Draws a small standalone preview of just the accessory itself, sitting on a
+  // neutral placeholder shape so its look doesn't depend on any particular character's color.
+  function drawOutfitItemPreview(canvasEl, item){
+    const pctx = canvasEl.getContext('2d');
+    const w = canvasEl.width, h = canvasEl.height;
+    pctx.clearRect(0,0,w,h);
+    pctx.save();
+    pctx.translate(w/2, h/2);
+    const r = w*0.32;
+    pctx.fillStyle = 'rgba(255,255,255,0.1)';
+    pctx.beginPath();
+    pctx.arc(0,0,r,0,Math.PI*2);
+    pctx.fill();
+    drawOutfit(pctx, item.id, r);
+    pctx.restore();
+  }
+
+  // Active category filter for the outfit grid ('all' | category name string)
+  function renderOutfitGrid(){
+    outfitGrid.innerHTML = '';
+
+    OUTFIT_ITEMS.forEach(item=>{
+      const isOwned = ownedOutfits.includes(item.id);
+      const isActive = equippedOutfit === item.id;
+
+      const card = document.createElement('div');
+      card.className = 'skin-card' + (isActive ? ' selected' : '');
+
+      const previewWrap = document.createElement('div');
+      previewWrap.className = 'skin-preview';
+      const previewCanvas = document.createElement('canvas');
+      previewCanvas.width = 56; previewCanvas.height = 56;
+      previewCanvas.style.width = '48px'; previewCanvas.style.height = '48px';
+      previewWrap.appendChild(previewCanvas);
+
+      const name = document.createElement('div');
+      name.className = 'skin-name';
+      name.textContent = item.emoji + ' ' + item.name;
+
+      const statusLabel = document.createElement('div');
+      if (isActive){
+        statusLabel.className = 'skin-price selected-label';
+        statusLabel.textContent = 'Giyili — Çıkar';
+      } else if (isOwned){
+        statusLabel.className = 'skin-price owned';
+        statusLabel.textContent = 'Giy';
+      } else if (item.rare){
+        statusLabel.className = 'skin-price';
+        statusLabel.textContent = '🔒 Hediye Kodu Gerekli';
+      } else {
+        statusLabel.className = 'skin-price';
+        statusLabel.textContent = '🪙 ' + item.price + ' — Satın Al';
+      }
+
+      card.appendChild(previewWrap);
+      card.appendChild(name);
+      card.appendChild(statusLabel);
+
+      card.addEventListener('click', ()=>{
+        if (!isOwned){
+          if (item.rare){
+            alert('Bu nadir kıyafet sadece hediye QR kodlarıyla açılır kanka!');
+            return;
+          }
+          if (coins < item.price){
+            card.style.transform = 'translateX(-4px)';
+            setTimeout(()=>{ card.style.transform=''; }, 100);
+            alert('Yetersiz altın kanka!');
+            return;
+          }
+          coins -= item.price;
+          saveCoins();
+          updateCoinHud();
+          ownedOutfits.push(item.id);
+          saveOwnedOutfits(ownedOutfits);
+          setEquippedOutfit(item.id);
+        } else {
+          setEquippedOutfit(isActive ? 'none' : item.id);
+        }
+        renderOutfitGrid();
+      });
+
+      outfitGrid.appendChild(card);
+      drawOutfitItemPreview(previewCanvas, item);
+    });
+  }
+
+  // ── Fan Karakterleri Tab ─────────────────────────────────────────────
+  function drawFanPreview(canvasEl, fc){
+    const pctx = canvasEl.getContext('2d');
+    const w = canvasEl.width, h = canvasEl.height;
+    pctx.clearRect(0, 0, w, h);
+    pctx.save();
+    pctx.translate(w/2, h/2);
+    const r = w * 0.32;
+    // If the fan char has a gradFrom use a gradient fill, else solid color
+    if (fc.gradFrom){
+      const g = pctx.createLinearGradient(-r, -r, r, r);
+      g.addColorStop(0, fc.gradFrom); g.addColorStop(1, fc.gradTo || fc.color);
+      pctx.fillStyle = g;
+    } else {
+      pctx.fillStyle = fc.color || '#1a1a2e';
+    }
+    pctx.shadowColor = fc.glow || fc.color || '#ffd700';
+    pctx.shadowBlur = 8;
+    pctx.beginPath(); pctx.arc(0, 0, r, 0, Math.PI*2); pctx.fill();
+    pctx.shadowBlur = 0;
+    if (fc.imageUrl){
+      // Draw the image clipped to a circle
+      const img = new Image();
+      img.onload = ()=>{
+        pctx.save();
+        pctx.beginPath(); pctx.arc(0, 0, r, 0, Math.PI*2); pctx.clip();
+        pctx.drawImage(img, -r, -r, r*2, r*2);
+        pctx.restore();
+      };
+      img.src = fc.imageUrl;
+    } else if (fc.emoji){
+      pctx.font = (r*1.4) + 'px serif';
+      pctx.textAlign = 'center';
+      pctx.textBaseline = 'middle';
+      pctx.fillText(fc.emoji, 0, r*0.08);
+    }
+    pctx.restore();
+  }
+
+  function renderFanGrid(){
+    fanGrid.innerHTML = '';
+    const isOwner = localStorage.getItem('kk_owner_unlocked') === 'true';
+
+    if (FAN_SKINS.length === 0){
+      const empty = document.createElement('div');
+      empty.className = 'fan-header';
+      empty.style.padding = '24px';
+      empty.innerHTML = '⭐ Henüz fan karakteri eklenmemiş.<br><br>' +
+        '<small>Kod dosyasındaki <code>fanCharacters</code> dizisine bir nesne ekle ve oyun bunu buraya otomatik yükler.</small>';
+      fanGrid.appendChild(empty);
+      return;
+    }
+
+    FAN_SKINS.forEach(fc=>{
+      const isOwned = owned.includes(fc.id);
+      const isSelected = fc.id === selectedSkinId;
+      const card = document.createElement('div');
+      card.className = 'skin-card' + (isSelected ? ' selected' : '');
+
+      const previewWrap = document.createElement('div');
+      previewWrap.className = 'skin-preview';
+      const previewCanvas = document.createElement('canvas');
+      previewCanvas.width = 56; previewCanvas.height = 56;
+      previewCanvas.style.width = '48px'; previewCanvas.style.height = '48px';
+      previewWrap.appendChild(previewCanvas);
+
+      const nameEl = document.createElement('div');
+      nameEl.className = 'skin-name';
+      nameEl.textContent = fc.name;
+
+      const priceEl = document.createElement('div');
+      priceEl.className = 'skin-price';
+      if (isSelected){
+        priceEl.className += ' selected-label'; priceEl.textContent = 'Seçili';
+      } else if (isOwned){
+        priceEl.className += ' owned'; priceEl.textContent = 'Sahipsin';
+      } else if (isOwner || fc.price === 0){
+        priceEl.className += ' owned'; priceEl.textContent = 'Sahipsin';
+      } else {
+        priceEl.textContent = '🪙 ' + fc.price;
+      }
+
+      card.appendChild(previewWrap);
+      card.appendChild(nameEl);
+      card.appendChild(priceEl);
+
+      card.addEventListener('click', ()=>{
+        if (isOwned){
+          selectedSkinId = fc.id;
+          localStorage.setItem('kk_selected_skin', selectedSkinId);
+          renderFanGrid();
+        } else if (isOwner || fc.price === 0 || coins >= fc.price){
+          if (!isOwner && fc.price > 0){ coins -= fc.price; saveCoins(); updateCoinHud(); }
+          owned.push(fc.id); saveOwned(owned);
+          selectedSkinId = fc.id;
+          localStorage.setItem('kk_selected_skin', selectedSkinId);
+          renderFanGrid();
+        } else {
+          card.style.transform = 'translateX(-4px)';
+          setTimeout(()=>{ card.style.transform=''; }, 100);
+          alert('Yetersiz altın kanka!');
+        }
+      });
+
+      fanGrid.appendChild(card);
+      drawFanPreview(previewCanvas, fc);
+    });
+  }
+
+  let marketTab = 'characters';
+  function renderMarketTab(){
+    tabCharacters.classList.toggle('active', marketTab === 'characters');
+    tabOutfits.classList.toggle('active', marketTab === 'outfits');
+    if (tabFan) tabFan.classList.toggle('active', marketTab === 'fan');
+    skinGrid.classList.toggle('hidden', marketTab !== 'characters');
+    outfitGrid.classList.toggle('hidden', marketTab !== 'outfits');
+    if (fanGrid) fanGrid.classList.toggle('hidden', marketTab !== 'fan');
+    if (marketTab === 'characters') renderSkinGrid();
+    else if (marketTab === 'outfits') renderOutfitGrid();
+    else renderFanGrid();
+  }
+  tabCharacters.addEventListener('click', ()=>{ marketTab = 'characters'; renderMarketTab(); });
+  tabOutfits.addEventListener('click', ()=>{ marketTab = 'outfits'; renderMarketTab(); });
+  if (tabFan) tabFan.addEventListener('click', ()=>{ marketTab = 'fan'; renderMarketTab(); });
+
+  // ── Friends System ────────────────────────────────────────────────────
+  // Lightweight local-only friends list stored in localStorage.
+  // There's no real server — "online" status is a fun cosmetic toggle.
+  function loadFriends(){
+    try{ return JSON.parse(localStorage.getItem('kk_friends') || '[]'); }
+    catch(e){ return []; }
+  }
+  function saveFriends(arr){ localStorage.setItem('kk_friends', JSON.stringify(arr)); }
+
+  const STATUS_POOL = ['🟢 Çevrimiçi','🟡 Oyunda','⚫ Çevrimdışı'];
+
+  function renderFriendList(){
+    const list = document.getElementById('friendList');
+    if (!list) return;
+    const friends = loadFriends();
+    list.innerHTML = '';
+    if (friends.length === 0){
+      list.innerHTML = '<div style="color:#7b85a3;font-size:13px;text-align:center;padding:12px 0;">Henüz arkadaş yok.<br>Yukarıdan birini ekle!</div>';
+      return;
+    }
+    friends.forEach((f, idx)=>{
+      // Deterministic "random" status per friend so it looks consistent within a session
+      const status = STATUS_POOL[f.name.length % 3];
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;align-items:center;gap:10px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:10px 12px;';
+      row.innerHTML = `
+        <div style="font-size:22px;line-height:1;">👤</div>
+        <div style="flex:1;min-width:0;">
+          <div style="font-size:14px;font-weight:700;color:#e8ecf6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${f.name}</div>
+          <div style="font-size:11px;color:#7b85a3;margin-top:2px;">${status}</div>
+        </div>
+        <button data-idx="${idx}" onclick="removeFriend(${idx})"
+          style="background:rgba(255,60,60,0.12);border:1px solid rgba(255,60,60,0.25);color:#ff6b6b;border-radius:10px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;">
+          Çıkar
+        </button>`;
+      list.appendChild(row);
+    });
+  }
+
+  function addFriend(){
+    const input = document.getElementById('friendInput');
+    if (!input) return;
+    const name = input.value.trim();
+    if (!name){ input.focus(); return; }
+    const friends = loadFriends();
+    if (friends.find(f => f.name.toLowerCase() === name.toLowerCase())){
+      input.value = '';
+      input.placeholder = 'Zaten ekli!';
+      setTimeout(()=>{ input.placeholder = 'Oyuncu adı gir…'; }, 1500);
+      return;
+    }
+    friends.push({ name });
+    saveFriends(friends);
+    input.value = '';
+    renderFriendList();
+  }
+
+  function removeFriend(idx){
+    const friends = loadFriends();
+    friends.splice(idx, 1);
+    saveFriends(friends);
+    renderFriendList();
+  }
+
+  function openFriends(){
+    renderFriendList();
+    document.getElementById('friendsModal').style.display = 'flex';
+    // Allow Enter key to add friend while modal is open
+    const input = document.getElementById('friendInput');
+    if (input){
+      input.onkeydown = e=>{ if(e.key==='Enter'){ e.preventDefault(); addFriend(); } };
+    }
+  }
+  // ── End Friends System ─────────────────────────────────────────────────
+  // Expose to global scope so inline onclick= attributes in HTML can call them
+  window.openFriends  = openFriends;
+  window.addFriend    = addFriend;
+  window.removeFriend = removeFriend;
+
+  // ══════════════════════════════════════════════════════════════════════
+  // KARAKTER ATÖLYESİ — Tasarım yap → Kod üret / Kodu gir → Tasarımı yükle
+  // Kod formatı: base64(JSON({name, color, glow, shape, emoji?}))
+  // ══════════════════════════════════════════════════════════════════════
+  const WS_SHAPES = [
+    { id:'circle',   label:'⚫ Daire' },
+    { id:'square',   label:'🟥 Kare' },
+    { id:'diamond',  label:'💎 Elmas' },
+    { id:'triangle', label:'🔺 Üçgen' },
+    { id:'hexagon',  label:'⬡ Altıgen' },
+  ];
+  const WS_COLORS = [
+    { color:'#4ee1ff', glow:'#4ee1ff', label:'Turkuaz' },
+    { color:'#ff4ed1', glow:'#ff4ed1', label:'Pembe' },
+    { color:'#ffd23f', glow:'#ffae00', label:'Altın' },
+    { color:'#b14eff', glow:'#b14eff', label:'Mor' },
+    { color:'#ff5e3a', glow:'#ff8a3a', label:'Kırmızı' },
+    { color:'#9bff4e', glow:'#6fbf00', label:'Toksik' },
+    { color:'#ffffff', glow:'#cccccc', label:'Beyaz' },
+    { color:'#111111', glow:'#555555', label:'Siyah' },
+  ];
+
+  let wsDesign = { name:'Benim Karakterim', color:'#4ee1ff', glow:'#4ee1ff', shape:'circle' };
+
+  function wsEncode(design){
+    try{
+      const j = JSON.stringify({ n:design.name, c:design.color, g:design.glow, s:design.shape });
+      return btoa(unescape(encodeURIComponent(j))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
+    }catch(e){ return ''; }
+  }
+  function wsDecode(code){
+    try{
+      const padded = code.replace(/-/g,'+').replace(/_/g,'/') + '==='.slice((code.length+3)%4);
+      const j = JSON.parse(decodeURIComponent(escape(atob(padded))));
+      return { name: String(j.n||'Özel Karakter').slice(0,32), color: j.c||'#4ee1ff', glow: j.g||'#4ee1ff', shape: j.s||'circle' };
+    }catch(e){ return null; }
+  }
+
+  function wsPreviewCanvas(canvasEl, design){
+    if (!canvasEl) return;
+    const pctx = canvasEl.getContext('2d');
+    const w = canvasEl.width, h = canvasEl.height;
+    pctx.clearRect(0,0,w,h);
+    pctx.save();
+    pctx.translate(w/2, h/2);
+    const r = w*0.35;
+    pctx.shadowColor = design.glow;
+    pctx.shadowBlur = 14;
+    pctx.fillStyle = design.color;
+    switch(design.shape){
+      case 'square':  pctx.fillRect(-r*0.85,-r*0.85,r*1.7,r*1.7); break;
+      case 'diamond':
+        pctx.beginPath(); pctx.moveTo(0,-r*1.2); pctx.lineTo(r*0.85,0); pctx.lineTo(0,r*1.2); pctx.lineTo(-r*0.85,0); pctx.closePath(); pctx.fill(); break;
+      case 'triangle':
+        pctx.beginPath(); pctx.moveTo(0,-r*1.2); pctx.lineTo(r*1.0,r*0.9); pctx.lineTo(-r*1.0,r*0.9); pctx.closePath(); pctx.fill(); break;
+      case 'hexagon':
+        pctx.beginPath();
+        for(let i=0;i<6;i++){ const a=(Math.PI/3)*i-Math.PI/2; i===0?pctx.moveTo(r*Math.cos(a),r*Math.sin(a)):pctx.lineTo(r*Math.cos(a),r*Math.sin(a)); }
+        pctx.closePath(); pctx.fill(); break;
+      default:
+        pctx.beginPath(); pctx.arc(0,0,r,0,Math.PI*2); pctx.fill();
+    }
+    pctx.restore();
+  }
+
+  function openWorkshop(){
+    document.getElementById('workshopModal').style.display = 'flex';
+    // Build colour palette if not already built (idempotent — check child count)
+    const palette = document.getElementById('wsPalette');
+    if (palette && palette.children.length === 0){
+      WS_COLORS.forEach(col=>{
+        const btn = document.createElement('button');
+        btn.className = 'ws-color-btn';
+        btn.dataset.color = col.color;
+        btn.title = col.label;
+        btn.style.cssText = [
+          'width:32px;height:32px;border-radius:50%;cursor:pointer;',
+          'border:2px solid rgba(255,255,255,0.2);',
+          'background:'+col.color+';',
+          'box-shadow:0 0 8px '+col.glow+';',
+          'transition:transform 0.1s;',
+        ].join('');
+        btn.addEventListener('click', ()=>wsSelectColor(col.color, col.glow));
+        palette.appendChild(btn);
+      });
+    }
+    // Build shape picker if not already built
+    const shapePicker = document.getElementById('wsShapes');
+    if (shapePicker && shapePicker.children.length === 0){
+      WS_SHAPES.forEach(sh=>{
+        const btn = document.createElement('button');
+        btn.className = 'ws-shape-btn';
+        btn.dataset.shape = sh.id;
+        btn.textContent = sh.label;
+        btn.style.cssText = [
+          'padding:7px 12px;border-radius:12px;cursor:pointer;',
+          'border:1px solid rgba(255,255,255,0.18);',
+          'background:rgba(255,255,255,0.07);color:#e8ecf6;',
+          'font-size:12px;font-weight:700;transition:background 0.1s;',
+        ].join('');
+        btn.addEventListener('click', ()=>wsSelectShape(sh.id));
+        shapePicker.appendChild(btn);
+      });
+    }
+    wsRefreshUI();
+  }
+  function wsRefreshUI(){
+    const c = document.getElementById('wsPreviewCanvas');
+    if (c) wsPreviewCanvas(c, wsDesign);
+    const nameEl = document.getElementById('wsNameInput');
+    if (nameEl) nameEl.value = wsDesign.name;
+    const genCode = document.getElementById('wsGeneratedCode');
+    if (genCode){ genCode.value = ''; }
+    const msg = document.getElementById('wsMsg'); if (msg) msg.textContent = '';
+    // Highlight selected color
+    document.querySelectorAll('.ws-color-btn').forEach(btn=>{
+      btn.style.outline = btn.dataset.color === wsDesign.color ? '2px solid #fff' : 'none';
+    });
+    // Highlight selected shape
+    document.querySelectorAll('.ws-shape-btn').forEach(btn=>{
+      btn.style.background = btn.dataset.shape === wsDesign.shape
+        ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.07)';
+    });
+  }
+  function wsSelectColor(color, glow){
+    wsDesign.color = color; wsDesign.glow = glow; wsRefreshUI();
+  }
+  function wsSelectShape(shape){
+    wsDesign.shape = shape; wsRefreshUI();
+  }
+  function wsMakeCode(){
+    const nameEl = document.getElementById('wsNameInput');
+    if (nameEl) wsDesign.name = nameEl.value.trim() || 'Özel Karakter';
+    const code = wsEncode(wsDesign);
+    const out = document.getElementById('wsGeneratedCode');
+    if (out){ out.value = code; out.select(); }
+    const msg = document.getElementById('wsMsg');
+    if (msg){ msg.textContent = '✅ Kod oluşturuldu! Kopyalayıp paylaşabilirsin.'; msg.style.color = '#4ee1ff'; }
+  }
+  function wsLoadCode(){
+    const inp = document.getElementById('wsLoadInput');
+    const msg = document.getElementById('wsMsg');
+    if (!inp || !msg) return;
+    const code = inp.value.trim();
+    if (!code){ msg.textContent = 'Bir kod gir!'; msg.style.color='#ff6b6b'; return; }
+    const design = wsDecode(code);
+    if (!design){ msg.textContent = '❌ Geçersiz kod.'; msg.style.color='#ff6b6b'; return; }
+    wsDesign = design;
+    inp.value = '';
+    // Push as a custom skin and select it
+    const customId = 'ws_' + code.slice(0,12);
+    if (!SKINS.find(s=>s.id===customId)){
+      SKINS.push({ id:customId, name:design.name, price:0, shape:design.shape, color:design.color, glow:design.glow, adminAuto:true });
+    }
+    if (!owned.includes(customId)){ owned.push(customId); saveOwned(owned); }
+    selectedSkinId = customId;
+    localStorage.setItem('kk_selected_skin', customId);
+    wsRefreshUI();
+    msg.textContent = `✅ "${design.name}" karakteri yüklendi ve seçildi!`; msg.style.color='#ffd23f';
+  }
+  function wsCopyCode(){
+    const out = document.getElementById('wsGeneratedCode');
+    if (!out || !out.value) return;
+    try{ navigator.clipboard.writeText(out.value); }
+    catch(e){ out.select(); document.execCommand('copy'); }
+    const msg = document.getElementById('wsMsg');
+    if (msg){ msg.textContent = '📋 Kod kopyalandı!'; msg.style.color='#4ee1ff'; }
+  }
+
+  window.openWorkshop  = openWorkshop;
+  window.wsMakeCode    = wsMakeCode;
+  window.wsLoadCode    = wsLoadCode;
+  window.wsCopyCode    = wsCopyCode;
+  window.wsSelectColor = wsSelectColor;
+  window.wsSelectShape = wsSelectShape;
+
+  function showMain(){ mainView.classList.remove('hidden'); marketView.classList.add('hidden'); }
+  function showMarket(){
+    mainView.classList.add('hidden');
+    marketView.classList.remove('hidden');
+    // Update "Sen" row with the player's actual best score
+    const myScoreEl = document.getElementById('lbMyScore');
+    if (myScoreEl){
+      const best = parseInt(localStorage.getItem('kk_best') || '0', 10);
+      myScoreEl.textContent = best.toLocaleString();
+    }
+    renderMarketTab();
+  }
+
+  marketBtnMain.addEventListener('click', showMarket);
+  backBtn.addEventListener('click', showMain);
+
+  let W, H, DPR;
+  function resize(){
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth;
+    H = window.innerHeight - document.getElementById('hud').offsetHeight;
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+    ctx.setTransform(DPR,0,0,DPR,0,0);
+  }
+  window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', ()=> setTimeout(resize, 200));
+
+  let best = parseInt(localStorage.getItem('kk_best') || '0', 10);
+  bestEl.textContent = 'En iyi: ' + best;
+  updateCoinHud();
+
+  let player, obstacles, particles, trailPoints, trailSpawnTimer, fxParticles, fxSpawnTimer, score, speed, spawnTimer, running, lastTime, elapsed, playerSpinAngle;
+
+  function reset(){
+    player = { x: W/2, y: H - 70, r: 15, targetX: W/2, vx: 0, tilt: 0 };
+    obstacles = [];
+    particles = [];
+    trailPoints = [];
+    trailSpawnTimer = 0;
+    fxParticles = [];
+    fxSpawnTimer = 0;
+    score = 0;
+    speed = 1;
+    spawnTimer = 0;
+    elapsed = 0;
+    playerSpinAngle = 0;
+    running = true;
+    scoreEl.textContent = '0';
+  }
+
+  const OBSTACLE_TYPES = ['circle','square','rect'];
+
+  function spawnObstacle(){
+    const type = OBSTACLE_TYPES[Math.floor(Math.random()*OBSTACLE_TYPES.length)];
+    const hue = Math.random() > 0.5 ? '#ff5e3a' : '#ffd23f';
+    const vy = 2.4*speed + Math.random()*1.6*speed;
+    let o = { type, color: hue, vy, rotation: Math.random()*Math.PI*2 };
+
+    if (type === 'circle'){
+      const r = 14 + Math.random()*20;
+      o.r = r; o.hitRadius = r; o.rotSpeed = 0;
+    } else if (type === 'square'){
+      const side = 26 + Math.random()*22;
+      o.side = side;
+      o.hitRadius = side * Math.SQRT2 / 2;
+      o.rotSpeed = (Math.random() > 0.5 ? 1 : -1) * (1.8 + Math.random()*2.2);
+    } else {
+      const w = 10 + Math.random()*6;
+      const len = 54 + Math.random()*40;
+      o.w = w; o.h = len;
+      o.hitRadius = Math.sqrt(w*w + len*len) / 2;
+      o.rotSpeed = (Math.random() > 0.5 ? 1 : -1) * (0.5 + Math.random()*1.0);
+    }
+
+    o.x = o.hitRadius + Math.random()*(W - o.hitRadius*2);
+    o.y = -o.hitRadius;
+    obstacles.push(o);
+  }
+
+  function burst(x,y,color){
+    for(let i=0;i<14;i++){
+      const a = Math.random()*Math.PI*2;
+      const sp = 1 + Math.random()*3;
+      particles.push({ x, y, vx: Math.cos(a)*sp, vy: Math.sin(a)*sp, life: 1, color });
+    }
+  }
+
+  // Spawns one tick of a skin's signature trail effect at the player's current position.
+  function spawnFx(type){
+    const p = player;
+    switch(type){
+      case 'lion': {
+        const colors = ['#ffd23f', '#ff3a3a'];
+        for (let i=0;i<2;i++){
+          const ang = Math.random()*Math.PI*2;
+          const sp = 0.6 + Math.random()*1.2;
+          fxParticles.push({
+            x:p.x, y:p.y + p.r*0.3,
+            vx: Math.cos(ang)*sp, vy: Math.sin(ang)*sp - 0.3,
+            life:1, decay:2.4, color: colors[i%2], size:2.6, kind:'spark'
+          });
+        }
+        break;
+      }
+      case 'canary': {
+        const intensity = Math.min(1, Math.abs(p.vx)/260);
+        if (intensity > 0.05){
+          const colors = ['#ffe066', '#1e3a8a'];
+          for (let i=0;i<2;i++){
+            fxParticles.push({
+              x:p.x - Math.sign(p.vx)*p.r*0.6, y:p.y + (Math.random()-0.5)*p.r*1.4,
+              vx:-p.vx*0.015 + (Math.random()-0.5)*0.8, vy:(Math.random()-0.5)*1.0,
+              life:1, decay:2.8, color: colors[i%2], size:2.2, kind:'spark'
+            });
+          }
+        }
+        break;
+      }
+      case 'eagle': {
+        const colors = ['#0a0a0a', '#f5f5f5'];
+        fxParticles.push({
+          x:p.x + (Math.random()-0.5)*6, y:p.y + p.r*0.7,
+          vx:(Math.random()-0.5)*0.5, vy:0.5 + Math.random()*0.4,
+          life:1, decay:0.9, color: colors[Math.floor(Math.random()*2)], size: p.r*0.55, kind:'smoke'
+        });
+        break;
+      }
+      case 'lava': {
+        fxParticles.push({
+          x:p.x + (Math.random()-0.5)*6, y:p.y + p.r*0.5,
+          vx:(Math.random()-0.5)*0.3, vy:0.45 + Math.random()*0.45,
+          life:1, decay:1.6, color: Math.random() > 0.5 ? '#ff5e1f' : '#ffae00', size:3 + Math.random()*2, kind:'lava'
+        });
+        break;
+      }
+      case 'cybercube': {
+        fxParticles.push({
+          x:p.x + (Math.random()-0.5)*p.r*1.6, y:p.y - p.r*0.6,
+          vx:0, vy:-1.0 - Math.random()*0.6,
+          life:1, decay:1.1, color:'#0aff6b', size:3, kind:'codeBit', h:8 + Math.random()*10
+        });
+        break;
+      }
+      case 'storm': {
+        if (Math.random() < 0.85){
+          const tx = Math.random()*W;
+          const ty = Math.random()*H*0.7;
+          const startX = p.x, startY = p.y - p.r;
+          const points = [{x:startX,y:startY}];
+          const segs = 5;
+          for (let i=1;i<segs;i++){
+            const t = i/segs;
+            points.push({
+              x: startX + (tx-startX)*t + (Math.random()-0.5)*18,
+              y: startY + (ty-startY)*t + (Math.random()-0.5)*18
+            });
+          }
+          points.push({x:tx,y:ty});
+          fxParticles.push({ kind:'lightning', points, life:1, decay:4.5, color:'#bfe3ff', x:startX, y:startY, vx:0, vy:0 });
+        }
+        break;
+      }
+      case 'kupismoke': {
+        fxParticles.push({
+          x:p.x + (Math.random()-0.5)*6, y:p.y + p.r*0.6,
+          vx:(Math.random()-0.5)*0.4, vy:0.5 + Math.random()*0.4,
+          life:1, decay:0.9, color: Math.random() > 0.5 ? '#718093' : '#2f3640', size:p.r*0.55, kind:'smoke'
+        });
+        break;
+      }
+      case 'kupuwater': {
+        fxParticles.push({
+          x:p.x, y:p.y, vx:0, vy:0,
+          life:1, decay:2.2, color:'#00a8ff', size:p.r*0.4, growTo:p.r*1.8, kind:'ripple'
+        });
+        break;
+      }
+      case 'topiwave': {
+        fxParticles.push({
+          x:p.x, y:p.y, vx:0, vy:0,
+          life:1, decay:1.0, color:'#4cd137', size:p.r*0.5, growTo:p.r*2.6, kind:'ripple'
+        });
+        break;
+      }
+      case 'hexilightning': {
+        const tx = p.x + (Math.random()-0.5)*70;
+        const ty = p.y + (Math.random()-0.5)*70;
+        const startX = p.x, startY = p.y;
+        const points = [{x:startX,y:startY}];
+        const segs = 4;
+        for (let i=1;i<segs;i++){
+          const t = i/segs;
+          points.push({
+            x: startX + (tx-startX)*t + (Math.random()-0.5)*10,
+            y: startY + (ty-startY)*t + (Math.random()-0.5)*10
+          });
+        }
+        points.push({x:tx,y:ty});
+        fxParticles.push({ kind:'lightning', points, life:1, decay:5, color:'#b39cff', x:startX, y:startY, vx:0, vy:0 });
+        break;
+      }
+      case 'red_trail': {
+        for (let i=0;i<2;i++){
+          const ang = Math.random()*Math.PI*2;
+          const sp = 0.5 + Math.random()*1.1;
+          fxParticles.push({
+            x:p.x, y:p.y + p.r*0.3,
+            vx: Math.cos(ang)*sp, vy: Math.sin(ang)*sp - 0.3,
+            life:1, decay:2.6, color: Math.random() > 0.5 ? '#ff3a1f' : '#ff9a00', size:2.4, kind:'spark'
+          });
+        }
+        break;
+      }
+      case 'pink_hearts': {
+        fxParticles.push({
+          x:p.x + (Math.random()-0.5)*p.r*0.8, y:p.y + p.r*0.5,
+          vx:(Math.random()-0.5)*0.4, vy:0.4 + Math.random()*0.3,
+          life:1, decay:0.9, color:'#ff7ee8', size:p.r*0.4, kind:'heart'
+        });
+        break;
+      }
+      case 'blue_spark': {
+        const tx = p.x + (Math.random()-0.5)*36;
+        const ty = p.y + (Math.random()-0.5)*36;
+        const points = [{x:p.x,y:p.y}, {x:(p.x+tx)/2 + (Math.random()-0.5)*8, y:(p.y+ty)/2 + (Math.random()-0.5)*8}, {x:tx,y:ty}];
+        fxParticles.push({ kind:'lightning', points, life:1, decay:6, color:'#4ee1ff', x:p.x, y:p.y, vx:0, vy:0 });
+        break;
+      }
+      case 'orange_spark': {
+        for (let i=0;i<2;i++){
+          const ang = Math.random()*Math.PI*2;
+          const sp = 0.5 + Math.random()*1.1;
+          fxParticles.push({
+            x:p.x, y:p.y + p.r*0.3,
+            vx: Math.cos(ang)*sp, vy: Math.sin(ang)*sp - 0.3,
+            life:1, decay:2.6, color: Math.random() > 0.5 ? '#ffb238' : '#ff8c00', size:2.4, kind:'spark'
+          });
+        }
+        break;
+      }
+      case 'pink_ribbons': {
+        fxParticles.push({
+          x:p.x + (Math.random()-0.5)*p.r*0.7, y:p.y + p.r*0.5,
+          vx:(Math.random()-0.5)*0.3, vy:0.45 + Math.random()*0.3,
+          life:1, decay:1.0, color:'#ff5e97', size:p.r*0.5,
+          angle: Math.random()*Math.PI, kind:'ribbon'
+        });
+        break;
+      }
+      case 'ghostking_lightning': {
+        const tx = p.x + (Math.random()-0.5)*80;
+        const ty = p.y + (Math.random()-0.5)*80;
+        const startX = p.x, startY = p.y;
+        const points = [{x:startX,y:startY}];
+        const segs = 4;
+        for (let i=1;i<segs;i++){
+          const t = i/segs;
+          points.push({
+            x: startX + (tx-startX)*t + (Math.random()-0.5)*12,
+            y: startY + (ty-startY)*t + (Math.random()-0.5)*12
+          });
+        }
+        points.push({x:tx,y:ty});
+        fxParticles.push({ kind:'lightning', points, life:1, decay:4.5, color:'#da00ff', x:startX, y:startY, vx:0, vy:0 });
+        break;
+      }
+      case 'pixel_dust': {
+        fxParticles.push({
+          x:p.x + (Math.random()-0.5)*p.r*0.9, y:p.y + p.r*0.6,
+          vx:(Math.random()-0.5)*0.5, vy:0.3 + Math.random()*0.3,
+          life:1, decay:1.4, color: Math.random() > 0.5 ? '#888888' : '#535353', size:3 + Math.random()*2, kind:'pixel'
+        });
+        break;
+      }
+      case 'balloon_dust': {
+        fxParticles.push({
+          x:p.x + (Math.random()-0.5)*p.r*0.9, y:p.y + p.r*0.7,
+          vx:(Math.random()-0.5)*0.4, vy:0.25 + Math.random()*0.25,
+          life:1, decay:1.2, color: Math.random() > 0.5 ? '#a1a5ab' : '#5f6368', size:2.5 + Math.random()*2, kind:'pixel'
+        });
+        break;
+      }
+      case 'rain_drops': {
+        fxParticles.push({
+          x:p.x + (Math.random()-0.5)*p.r*1.4, y:p.y - p.r*0.3,
+          vx:0, vy:1.6 + Math.random()*0.8,
+          life:1, decay:1.6, color:'#7ee8ff', size:p.r*0.5, kind:'raindrop'
+        });
+        break;
+      }
+      case 'green_matrix': {
+        fxParticles.push({
+          x:p.x + (Math.random()-0.5)*p.r*1.6, y:p.y - p.r*0.6,
+          vx:0, vy:-1.0 - Math.random()*0.6,
+          life:1, decay:1.1, color:'#39ff14', size:3, kind:'codeBit', h:8 + Math.random()*10
+        });
+        break;
+      }
+      case 'toxic_drip': {
+        fxParticles.push({
+          x:p.x + (Math.random()-0.5)*p.r*0.7, y:p.y + p.r*0.5,
+          vx:(Math.random()-0.5)*0.2, vy:0.6 + Math.random()*0.5,
+          life:1, decay:1.4, color: Math.random() > 0.5 ? '#caff00' : '#6fbf00',
+          size:p.r*0.2, growTo:p.r*0.9, kind:'ripple'
+        });
+        break;
+      }
+      case 'noron_pulse': {
+        fxParticles.push({
+          x:p.x, y:p.y, vx:0, vy:0,
+          life:1, decay:1.3,
+          color: Math.random() > 0.5 ? '#4ee1ff' : '#a0e8ff',
+          size:p.r*0.3, growTo:p.r*2.4, kind:'ripple'
+        });
+        break;
+      }
+    }
+  }
+
+  function update(dt){
+    elapsed += dt;
+    speed = 1 + elapsed/22;
+
+    // Klavye girişi: dt × KB_SPEED ile anlık, kare-bağımsız hareket
+    if (keys['left'])  player.targetX -= KB_SPEED * dt;
+    if (keys['right']) player.targetX += KB_SPEED * dt;
+    player.targetX = Math.max(player.r, Math.min(W - player.r, player.targetX));
+
+    const prevX = player.x;
+    player.x += (player.targetX - player.x) * Math.min(1, dt*12);
+    player.x = Math.max(player.r, Math.min(W - player.r, player.x));
+    player.vx = (player.x - prevX) / Math.max(dt, 0.001);
+    const targetTilt = Math.max(-0.5, Math.min(0.5, player.vx * 0.018));
+    player.tilt += (targetTilt - player.tilt) * Math.min(1, dt*10);
+    playerSpinAngle += dt * 1.6;
+
+    if (currentSkin().special === 'ghost'){
+      trailSpawnTimer -= dt;
+      if (trailSpawnTimer <= 0){
+        trailPoints.push({ x: player.x, y: player.y, life: 1 });
+        trailSpawnTimer = 0.045;
+      }
+    }
+    for (let i = trailPoints.length - 1; i >= 0; i--){
+      trailPoints[i].life -= dt * 1.3;
+      if (trailPoints[i].life <= 0) trailPoints.splice(i,1);
+    }
+
+    const activeSkin = currentSkin();
+    if (activeSkin.trailFx){
+      fxSpawnTimer -= dt;
+      if (fxSpawnTimer <= 0){
+        spawnFx(activeSkin.trailFx.type);
+        fxSpawnTimer = activeSkin.trailFx.interval || 0.06;
+      }
+    }
+    for (let i = fxParticles.length - 1; i >= 0; i--){
+      const fp = fxParticles[i];
+      fp.x += fp.vx;
+      fp.y += fp.vy;
+      fp.life -= dt * fp.decay;
+      if (fp.life <= 0) fxParticles.splice(i,1);
+    }
+
+    spawnTimer -= dt;
+    const spawnRate = Math.max(0.28, 0.85 - elapsed/40);
+    if (spawnTimer <= 0){
+      spawnObstacle();
+      spawnTimer = spawnRate;
+    }
+
+    for (let i = obstacles.length -1; i>=0; i--){
+      const o = obstacles[i];
+      o.y += o.vy * dt * 60 * 0.5;
+      o.rotation += o.rotSpeed * dt;
+
+      const dx = o.x - player.x, dy = o.y - player.y;
+      const dist = Math.sqrt(dx*dx + dy*dy);
+      if (dist < o.hitRadius + player.r - 5){
+        gameOver();
+        return;
+      }
+      if (o.y - o.hitRadius > H){
+        obstacles.splice(i,1);
+        score += 1;
+        scoreEl.textContent = score;
+      }
+    }
+
+    for (let i = particles.length-1; i>=0; i--){
+      const p = particles[i];
+      p.x += p.vx; p.y += p.vy; p.life -= dt*1.6;
+      if (p.life <= 0) particles.splice(i,1);
+    }
+  }
+
+  // ==========================================================
+  // CUTE CHARACTER DRAW HELPERS
+  // Each receives the canvas context (already translated to the
+  // character's centre) and the player radius r.
+  // These are original canvas drawings inspired by kawaii/pixel-
+  // art aesthetics.
+  // ==========================================================
+
+  function drawCuteBunny(c, r){
+    c.save();
+    // Ears
+    c.fillStyle = '#ffb6c1';
+    c.beginPath(); c.ellipse(-r*0.42,-r*1.1, r*0.22,r*0.38,0,0,Math.PI*2); c.fill();
+    c.beginPath(); c.ellipse(r*0.42,-r*1.1, r*0.22,r*0.38,0,0,Math.PI*2); c.fill();
+    c.fillStyle = '#fddde6';
+    c.beginPath(); c.ellipse(-r*0.42,-r*1.1, r*0.11,r*0.22,0,0,Math.PI*2); c.fill();
+    c.beginPath(); c.ellipse(r*0.42,-r*1.1, r*0.11,r*0.22,0,0,Math.PI*2); c.fill();
+    // Head
+    c.fillStyle = '#fddde6';
+    c.beginPath(); c.arc(0,0,r,0,Math.PI*2); c.fill();
+    // Eyes
+    c.fillStyle = '#b06070';
+    c.beginPath(); c.ellipse(-r*0.28,-r*0.08,r*0.22,r*0.2,0,0,Math.PI*2); c.fill();
+    c.beginPath(); c.ellipse(r*0.28,-r*0.08,r*0.22,r*0.2,0,0,Math.PI*2); c.fill();
+    c.fillStyle = '#ffffff';
+    c.beginPath(); c.arc(-r*0.22,-r*0.12,r*0.06,0,Math.PI*2); c.fill();
+    c.beginPath(); c.arc(r*0.32,-r*0.12,r*0.06,0,Math.PI*2); c.fill();
+    // Nose
+    c.fillStyle = '#d4849a';
+    c.beginPath(); c.arc(0,r*0.16,r*0.07,0,Math.PI*2); c.fill();
+    c.restore();
+  }
+
+  function drawCuteCat(c, r){
+    c.save();
+    // Ears
+    c.fillStyle = '#ffb6c1';
+    c.beginPath();
+    c.moveTo(-r*0.7,-r*0.65); c.lineTo(-r*0.35,-r*1.1); c.lineTo(-r*0.0,-r*0.65);
+    c.closePath(); c.fill();
+    c.beginPath();
+    c.moveTo(r*0.7,-r*0.65); c.lineTo(r*0.35,-r*1.1); c.lineTo(r*0.0,-r*0.65);
+    c.closePath(); c.fill();
+    c.fillStyle = '#fddde6';
+    c.beginPath();
+    c.moveTo(-r*0.6,-r*0.68); c.lineTo(-r*0.35,-r*0.98); c.lineTo(-r*0.1,-r*0.68);
+    c.closePath(); c.fill();
+    c.beginPath();
+    c.moveTo(r*0.6,-r*0.68); c.lineTo(r*0.35,-r*0.98); c.lineTo(r*0.1,-r*0.68);
+    c.closePath(); c.fill();
+    // Head
+    c.fillStyle = '#fddde6';
+    c.beginPath(); c.arc(0,0,r,0,Math.PI*2); c.fill();
+    // Eyes
+    c.fillStyle = '#b06070';
+    c.beginPath(); c.ellipse(-r*0.28,-r*0.1,r*0.21,r*0.19,0,0,Math.PI*2); c.fill();
+    c.beginPath(); c.ellipse(r*0.28,-r*0.1,r*0.21,r*0.19,0,0,Math.PI*2); c.fill();
+    c.fillStyle = '#ffffff';
+    c.beginPath(); c.arc(-r*0.22,-r*0.14,r*0.06,0,Math.PI*2); c.fill();
+    c.beginPath(); c.arc(r*0.32,-r*0.14,r*0.06,0,Math.PI*2); c.fill();
+    // Nose + whiskers
+    c.fillStyle = '#d4849a';
+    c.beginPath(); c.arc(0,r*0.14,r*0.07,0,Math.PI*2); c.fill();
+    c.strokeStyle = '#b06070'; c.lineWidth = Math.max(0.8, r*0.04); c.lineCap = 'round';
+    [[-1,1],[1,-1],[1,1],[-1,-1]].forEach(([sx,sy])=>{
+      c.beginPath(); c.moveTo(sx*r*0.08,r*0.14+sy*r*0.02); c.lineTo(sx*r*0.6,r*0.14+sy*r*0.06); c.stroke();
+    });
+    c.restore();
+  }
+
+  function drawCuteRobot(c, r, col){
+    c.save();
+    const p = r*0.18;
+    c.fillStyle = '#ffffff';
+    // Body
+    c.fillRect(-r*0.65,r*0.1,r*1.3,r*0.8);
+    // Head
+    c.fillRect(-r*0.55,-r*0.85,r*1.1,r*0.9);
+    // Screen face
+    c.fillStyle = '#1a1a2e';
+    c.fillRect(-r*0.42,-r*0.78,r*0.84,r*0.68);
+    // Eyes on screen
+    c.fillStyle = col;
+    c.fillRect(-r*0.32,-r*0.58,p,p);
+    c.fillRect(r*0.14,-r*0.58,p,p);
+    c.fillStyle = '#ffffff';
+    c.fillRect(-r*0.28,-r*0.55,p*0.4,p*0.4);
+    c.fillRect(r*0.18,-r*0.55,p*0.4,p*0.4);
+    // Smile
+    c.fillStyle = col;
+    c.fillRect(-r*0.26,-r*0.22,r*0.52,p*0.55);
+    // Antennas
+    c.fillStyle = '#888888';
+    c.fillRect(-p*0.4,-r*1.1,p*0.8,r*0.28);
+    c.fillStyle = col;
+    c.beginPath(); c.arc(0,-r*1.16,p*0.55,0,Math.PI*2); c.fill();
+    // Arms
+    c.fillStyle = '#dddddd';
+    c.fillRect(-r*0.9,r*0.18,r*0.28,r*0.45);
+    c.fillRect(r*0.62,r*0.18,r*0.28,r*0.45);
+    c.restore();
+  }
+
+  function drawCuteOnigiri(c, r){
+    c.save();
+    // Body (triangle)
+    c.fillStyle = '#f0f8ff';
+    c.beginPath();
+    c.moveTo(0,-r*1.05); c.lineTo(r*1.0,r*0.65); c.lineTo(-r*1.0,r*0.65);
+    c.closePath(); c.fill();
+    c.strokeStyle = '#1a2040'; c.lineWidth = Math.max(1.5,r*0.1); c.stroke();
+    // Seaweed band
+    c.fillStyle = '#2f3d52';
+    c.fillRect(-r*0.85,r*0.22,r*1.7,r*0.3);
+    // Eyes
+    c.fillStyle = '#1a2040';
+    c.beginPath(); c.arc(-r*0.26,-r*0.15,r*0.1,0,Math.PI*2); c.fill();
+    c.beginPath(); c.arc(r*0.26,-r*0.15,r*0.1,0,Math.PI*2); c.fill();
+    c.fillStyle = '#ffffff';
+    c.beginPath(); c.arc(-r*0.22,-r*0.19,r*0.04,0,Math.PI*2); c.fill();
+    c.beginPath(); c.arc(r*0.3,-r*0.19,r*0.04,0,Math.PI*2); c.fill();
+    // Smile
+    c.strokeStyle = '#1a2040'; c.lineWidth = Math.max(1.2,r*0.07); c.lineCap='round';
+    c.beginPath(); c.arc(0,r*0.05,r*0.18,0.1*Math.PI,0.9*Math.PI); c.stroke();
+    c.restore();
+  }
+
+  function drawCuteCoffee(c, r){
+    c.save();
+    // Cup body
+    c.fillStyle = '#c8a97e';
+    c.beginPath();
+    c.moveTo(-r*0.65,r*0.1); c.lineTo(r*0.65,r*0.1);
+    c.lineTo(r*0.5,r*0.9); c.lineTo(-r*0.5,r*0.9); c.closePath(); c.fill();
+    c.strokeStyle = '#8b6840'; c.lineWidth = Math.max(1.5,r*0.07); c.stroke();
+    // Coffee inside (dark area + splash)
+    c.fillStyle = '#5c3d1e';
+    c.beginPath(); c.ellipse(0,-r*0.05,r*0.55,r*0.22,0,0,Math.PI*2); c.fill();
+    c.fillStyle = '#a0673a';
+    c.beginPath(); c.ellipse(-r*0.12,-r*0.2,r*0.25,r*0.14,-0.5,0,Math.PI*2); c.fill();
+    // Handle
+    c.strokeStyle = '#c8a97e'; c.lineWidth = Math.max(2,r*0.14);
+    c.beginPath(); c.arc(r*0.82,r*0.5,r*0.28,-Math.PI*0.3,Math.PI*0.3); c.stroke();
+    // Face
+    c.fillStyle = '#5c3d1e';
+    c.beginPath(); c.arc(-r*0.2,r*0.45,r*0.09,0,Math.PI*2); c.fill();
+    c.beginPath(); c.arc(r*0.2,r*0.45,r*0.09,0,Math.PI*2); c.fill();
+    c.strokeStyle = '#5c3d1e'; c.lineWidth = Math.max(1.2,r*0.06); c.lineCap='round';
+    c.beginPath(); c.arc(0,r*0.62,r*0.16,0.1*Math.PI,0.9*Math.PI); c.stroke();
+    // Legs
+    c.fillStyle = '#e05c5c';
+    c.fillRect(-r*0.42,r*0.85,r*0.22,r*0.35);
+    c.fillRect(r*0.2,r*0.85,r*0.22,r*0.35);
+    c.restore();
+  }
+
+  function drawCuteFire(c, r){
+    c.save();
+    const fr = [
+      {x:0,y:-r*1.1,rx:r*0.3,ry:r*0.42,col:'#ffd23f'},
+      {x:-r*0.3,y:-r*0.55,rx:r*0.26,ry:r*0.38,col:'#ff8a00'},
+      {x:r*0.28,y:-r*0.5,rx:r*0.24,ry:r*0.35,col:'#ff5e1f'},
+      {x:0,y:r*0.1,rx:r*0.58,ry:r*0.52,col:'#ff3a1f'},
+    ];
+    fr.forEach(f=>{
+      c.fillStyle=f.col;
+      c.beginPath(); c.ellipse(f.x,f.y,f.rx,f.ry,0,0,Math.PI*2); c.fill();
+    });
+    c.fillStyle='#ffe066';
+    c.beginPath(); c.ellipse(0,r*0.18,r*0.28,r*0.25,0,0,Math.PI*2); c.fill();
+    c.restore();
+  }
+
+  function drawCuteHeart(c, r, col){
+    c.save();
+    c.fillStyle = col || '#ff3b6e';
+    const s = r*1.0;
+    c.beginPath();
+    c.moveTo(0, r*0.28);
+    c.bezierCurveTo(-s*1.05,-s*0.45,-s*0.38,-s*1.15,0,-s*0.42);
+    c.bezierCurveTo(s*0.38,-s*1.15,s*1.05,-s*0.45,0,r*0.28);
+    c.closePath(); c.fill();
+    c.fillStyle = 'rgba(255,255,255,0.55)';
+    c.beginPath(); c.arc(-r*0.26,-r*0.32,r*0.18,0,Math.PI*2); c.fill();
+    c.restore();
+  }
+
+  function drawCuteKawaii(c, r){
+    c.save();
+    // Face
+    c.fillStyle = '#ffd23f';
+    c.beginPath(); c.arc(0,0,r,0,Math.PI*2); c.fill();
+    // Big kawaii eyes
+    c.fillStyle = '#ffffff';
+    c.beginPath(); c.ellipse(-r*0.3,-r*0.05,r*0.32,r*0.35,0,0,Math.PI*2); c.fill();
+    c.beginPath(); c.ellipse(r*0.3,-r*0.05,r*0.32,r*0.35,0,0,Math.PI*2); c.fill();
+    c.fillStyle = '#1a1a1a';
+    c.beginPath(); c.ellipse(-r*0.3,-r*0.08,r*0.2,r*0.24,0,0,Math.PI*2); c.fill();
+    c.beginPath(); c.ellipse(r*0.3,-r*0.08,r*0.2,r*0.24,0,0,Math.PI*2); c.fill();
+    c.fillStyle = '#ffffff';
+    c.beginPath(); c.arc(-r*0.23,-r*0.16,r*0.09,0,Math.PI*2); c.fill();
+    c.beginPath(); c.arc(r*0.36,-r*0.16,r*0.09,0,Math.PI*2); c.fill();
+    // Blush
+    c.fillStyle = 'rgba(255,160,130,0.55)';
+    c.beginPath(); c.ellipse(-r*0.58,r*0.22,r*0.22,r*0.11,0,0,Math.PI*2); c.fill();
+    c.beginPath(); c.ellipse(r*0.58,r*0.22,r*0.22,r*0.11,0,0,Math.PI*2); c.fill();
+    // Small open mouth
+    c.fillStyle = '#cc4422';
+    c.beginPath(); c.arc(0,r*0.3,r*0.14,0,Math.PI); c.fill();
+    c.restore();
+  }
+
+  function drawCuteClown(c, r){
+    c.save();
+    // Face
+    c.fillStyle = '#f5f0e8';
+    c.beginPath(); c.arc(0,0,r,0,Math.PI*2); c.fill();
+    // Blue hair tufts
+    c.fillStyle = '#3b8bff';
+    c.beginPath(); c.arc(-r*0.75,-r*0.6,r*0.3,0,Math.PI*2); c.fill();
+    c.beginPath(); c.arc(r*0.75,-r*0.6,r*0.3,0,Math.PI*2); c.fill();
+    // Eyes (cross ×)
+    c.strokeStyle = '#1a1a1a'; c.lineWidth = Math.max(1.8,r*0.1); c.lineCap='round';
+    [[-r*0.3,-r*0.2],[r*0.3,-r*0.2]].forEach(([ex,ey])=>{
+      c.beginPath(); c.moveTo(ex-r*0.12,ey-r*0.12); c.lineTo(ex+r*0.12,ey+r*0.12); c.stroke();
+      c.beginPath(); c.moveTo(ex+r*0.12,ey-r*0.12); c.lineTo(ex-r*0.12,ey+r*0.12); c.stroke();
+    });
+    // Red nose
+    c.fillStyle = '#ff3333';
+    c.shadowColor='#ff3333'; c.shadowBlur=8;
+    c.beginPath(); c.arc(0,r*0.1,r*0.16,0,Math.PI*2); c.fill();
+    c.shadowBlur=0;
+    // Smile
+    c.strokeStyle = '#ff6b3d'; c.lineWidth = Math.max(1.5,r*0.09);
+    c.beginPath(); c.arc(0,r*0.14,r*0.38,0.1*Math.PI,0.9*Math.PI); c.stroke();
+    // Cheeks
+    c.fillStyle = 'rgba(255,180,80,0.5)';
+    c.beginPath(); c.ellipse(-r*0.58,r*0.26,r*0.2,r*0.1,0,0,Math.PI*2); c.fill();
+    c.beginPath(); c.ellipse(r*0.58,r*0.26,r*0.2,r*0.1,0,0,Math.PI*2); c.fill();
+    c.restore();
+  }
+
+  function drawCutePixSmile(c, r){
+    c.save();
+    const p = Math.max(2, r*0.15);
+    // Pixel circle face
+    c.fillStyle = '#ffd23f';
+    c.beginPath(); c.arc(0,0,r,0,Math.PI*2); c.fill();
+    c.shadowBlur = 0;
+    // Pixel eyes
+    c.fillStyle = '#1a1a1a';
+    c.fillRect(-r*0.38,-r*0.22,p*1.1,p*1.1);
+    c.fillRect(r*0.23,-r*0.22,p*1.1,p*1.1);
+    // Pixel smile (5-pixel row, middle 3 dip down)
+    const smY = r*0.12;
+    [-2,-1,0,1,2].forEach((i,idx)=>{
+      const y = (idx===0||idx===4) ? smY - p*0.6 : smY;
+      c.fillRect(i*p*1.1 - p*0.55, y, p, p);
+    });
+    c.restore();
+  }
+
+  function drawCuteStar(c, r){
+    c.save();
+    c.fillStyle = '#ffd700';
+    c.shadowColor = '#ffd700'; c.shadowBlur = Math.max(6,r*0.35);
+    c.beginPath();
+    for (let i=0;i<5;i++){
+      const outerA = (Math.PI*2/5)*i - Math.PI/2;
+      const innerA = outerA + Math.PI/5;
+      if (i===0) c.moveTo(Math.cos(outerA)*r, Math.sin(outerA)*r);
+      else c.lineTo(Math.cos(outerA)*r, Math.sin(outerA)*r);
+      c.lineTo(Math.cos(innerA)*r*0.42, Math.sin(innerA)*r*0.42);
+    }
+    c.closePath(); c.fill();
+    c.shadowBlur = 0;
+    // Cute face on the star
+    c.fillStyle = '#1a1a1a';
+    c.beginPath(); c.arc(-r*0.22,-r*0.06,r*0.08,0,Math.PI*2); c.fill();
+    c.beginPath(); c.arc(r*0.22,-r*0.06,r*0.08,0,Math.PI*2); c.fill();
+    c.strokeStyle = '#1a1a1a'; c.lineWidth = Math.max(1,r*0.07); c.lineCap='round';
+    c.beginPath(); c.arc(0,r*0.12,r*0.14,0.1*Math.PI,0.9*Math.PI); c.stroke();
+    c.restore();
+  }
+
+  // ==========================================================
+
+  function drawObstacle(o){
+    ctx.save();
+    ctx.translate(o.x, o.y);
+    ctx.rotate(o.rotation);
+    ctx.fillStyle = o.color;
+    ctx.shadowColor = o.color;
+    ctx.shadowBlur = 18;
+    if (o.type === 'circle'){
+      ctx.beginPath();
+      ctx.arc(0,0,o.r,0,Math.PI*2);
+      ctx.fill();
+    } else if (o.type === 'square'){
+      ctx.fillRect(-o.side/2, -o.side/2, o.side, o.side);
+      ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(-o.side/2, -o.side/2, o.side, o.side);
+    } else {
+      ctx.fillRect(-o.w/2, -o.h/2, o.w, o.h);
+      ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(-o.w/2, -o.h/2, o.w, o.h);
+    }
+    ctx.shadowBlur = 0;
+    ctx.restore();
+  }
+
+  function drawPlayer(nowMs){
+    const skin = currentSkin();
+    const { color, glow } = getRenderColors(skin, nowMs);
+    const r = player.r;
+    ctx.save();
+    ctx.translate(player.x, player.y);
+    ctx.shadowColor = glow;
+    ctx.shadowBlur = 22;
+    ctx.fillStyle = color;
+
+    switch(skin.shape){
+      case 'circle':
+        if (skin.special === 'pulsar'){
+          // visual radius pulses, but player.r (used for collisions) never changes
+          const pulse = 1 + 0.18 * Math.sin(nowMs * 0.006);
+          const visualR = r * pulse;
+          ctx.globalAlpha = 0.22;
+          ctx.beginPath();
+          ctx.arc(0,0,visualR*1.45,0,Math.PI*2);
+          ctx.fillStyle = glow;
+          ctx.fill();
+          ctx.globalAlpha = 1;
+          ctx.beginPath();
+          ctx.arc(0,0,visualR,0,Math.PI*2);
+          ctx.fillStyle = color;
+          ctx.fill();
+        } else if (skin.special === 'void'){
+          ctx.shadowBlur = 0;
+          ctx.beginPath();
+          ctx.arc(0,0,r*1.4,0,Math.PI*2);
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = skin.ringColor || '#8b3dff';
+          ctx.globalAlpha = 0.85;
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+          ctx.shadowColor = glow;
+          ctx.shadowBlur = 26;
+          ctx.beginPath();
+          ctx.arc(0,0,r,0,Math.PI*2);
+          ctx.fillStyle = color;
+          ctx.fill();
+        } else if (skin.special === 'lion' || skin.special === 'canary' || skin.special === 'eagle' || skin.special === 'toxic'){
+          const grad = ctx.createLinearGradient(-r, -r, r, r);
+          grad.addColorStop(0, skin.gradFrom);
+          grad.addColorStop(1, skin.gradTo);
+          ctx.beginPath();
+          ctx.arc(0,0,r,0,Math.PI*2);
+          ctx.fillStyle = grad;
+          ctx.fill();
+        } else if (skin.special === 'lava'){
+          ctx.shadowBlur = 0;
+          ctx.beginPath(); ctx.arc(0,0,r,0,Math.PI*2); ctx.fillStyle = '#7a1100'; ctx.fill();
+          ctx.beginPath(); ctx.arc(0,0,r*0.62,0,Math.PI*2); ctx.fillStyle = '#ff3a1f'; ctx.fill();
+          ctx.beginPath(); ctx.arc(0,0,r*0.3,0,Math.PI*2); ctx.fillStyle = '#ffae00'; ctx.fill();
+        } else if (skin.special === 'portal'){
+          ctx.shadowBlur = 0;
+          ctx.beginPath(); ctx.arc(0,0,r,0,Math.PI*2); ctx.fillStyle = '#000000'; ctx.fill();
+          ctx.shadowColor = '#ff1744';
+          ctx.shadowBlur = 16;
+          ctx.lineWidth = 1.8;
+          ctx.strokeStyle = '#ff1744';
+          ctx.beginPath(); ctx.arc(0,0,r,0,Math.PI*2); ctx.stroke();
+        } else {
+          ctx.beginPath();
+          ctx.arc(0,0,r,0,Math.PI*2);
+          ctx.fill();
+        }
+        break;
+      case 'cloud':
+        ctx.beginPath();
+        ctx.arc(-r*0.5, r*0.15, r*0.55, 0, Math.PI*2);
+        ctx.arc(0, -r*0.25, r*0.65, 0, Math.PI*2);
+        ctx.arc(r*0.5, r*0.15, r*0.55, 0, Math.PI*2);
+        ctx.arc(0, r*0.35, r*0.7, 0, Math.PI*2);
+        ctx.fill();
+        break;
+      case 'hexagon':
+        ctx.beginPath();
+        for (let i=0;i<6;i++){
+          const ang = (Math.PI/3)*i - Math.PI/2;
+          const px = r*Math.cos(ang), py = r*Math.sin(ang);
+          if (i===0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        break;
+      case 'square':
+        if (skin.special === 'cybercube'){
+          ctx.fillRect(-r*0.85, -r*0.85, r*1.7, r*1.7);
+          ctx.shadowBlur = 0;
+          ctx.strokeStyle = 'rgba(0,0,0,0.55)';
+          ctx.lineWidth = 1.5;
+          for (let i=-1;i<=1;i++){
+            ctx.beginPath();
+            ctx.moveTo(i*r*0.5, -r*0.85);
+            ctx.lineTo(i*r*0.5, r*0.85);
+            ctx.stroke();
+          }
+        } else if (skin.special === 'glitch'){
+          const seed = Math.floor(nowMs / 70);
+          const jx = (pseudoRandom(seed) - 0.5) * 6;
+          const jy = (pseudoRandom(seed + 1) - 0.5) * 6;
+          ctx.translate(jx, jy);
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = '#ff2d4d';
+          ctx.fillRect(-r*0.85 - 2, -r*0.85, r*1.7, r*1.7);
+          ctx.fillStyle = '#2d9bff';
+          ctx.fillRect(-r*0.85 + 2, -r*0.85, r*1.7, r*1.7);
+          ctx.globalAlpha = 0.85;
+          ctx.fillStyle = '#10131a';
+          ctx.fillRect(-r*0.85, -r*0.85, r*1.7, r*1.7);
+          ctx.globalAlpha = 1;
+        } else {
+          ctx.rotate(playerSpinAngle);
+          ctx.fillRect(-r*0.85, -r*0.85, r*1.7, r*1.7);
+        }
+        break;
+      case 'diamond':
+        ctx.beginPath();
+        ctx.moveTo(0,-r*1.3);
+        ctx.lineTo(r*0.85,0);
+        ctx.lineTo(0,r*1.3);
+        ctx.lineTo(-r*0.85,0);
+        ctx.closePath();
+        ctx.fill();
+        break;
+      case 'triangle':
+        ctx.rotate(player.tilt);
+        ctx.beginPath();
+        ctx.moveTo(0,-r*1.35);
+        ctx.lineTo(r*1.05,r*1.0);
+        ctx.lineTo(-r*1.05,r*1.0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.fillStyle = glow;
+        ctx.globalAlpha = 0.6;
+        ctx.moveTo(-r*0.4, r*1.0);
+        ctx.lineTo(r*0.4, r*1.0);
+        ctx.lineTo(0, r*1.7);
+        ctx.closePath();
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        break;
+      case 'pacman': {
+        const chomp = 0.08 + 0.12 * Math.abs(Math.sin(nowMs * 0.008));
+        ctx.beginPath();
+        ctx.arc(0, 0, r, chomp * Math.PI, (2 - chomp) * Math.PI);
+        ctx.lineTo(0, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#000000';
+        ctx.beginPath(); ctx.arc(0, -r*0.4, r*0.15, 0, Math.PI*2); ctx.fill();
+        break;
+      }
+      case 'ghost_enemy':
+        ctx.beginPath();
+        ctx.moveTo(-r, r);
+        ctx.lineTo(-r, -r*0.2);
+        ctx.bezierCurveTo(-r, -r*1.1, r, -r*1.1, r, -r*0.2);
+        ctx.lineTo(r, r);
+        ctx.lineTo(r*0.5, r*0.7);
+        ctx.lineTo(0, r);
+        ctx.lineTo(-r*0.5, r*0.7);
+        ctx.closePath();
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(-r*0.3, -r*0.2, r*0.25, 0, Math.PI*2); ctx.arc(r*0.3, -r*0.2, r*0.25, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#0026ff';
+        ctx.beginPath(); ctx.arc(-r*0.25, -r*0.2, r*0.12, 0, Math.PI*2); ctx.arc(r*0.35, -r*0.2, r*0.12, 0, Math.PI*2); ctx.fill();
+        break;
+      case 'ms_pacman': {
+        const chomp = 0.08 + 0.12 * Math.abs(Math.sin(nowMs * 0.008));
+        ctx.beginPath();
+        ctx.arc(0, 0, r, chomp * Math.PI, (2 - chomp) * Math.PI);
+        ctx.lineTo(0, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#000000';
+        ctx.beginPath(); ctx.arc(0, -r*0.4, r*0.15, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#ff2d55';
+        ctx.save();
+        ctx.translate(-r*0.3, -r*0.8);
+        ctx.beginPath();
+        ctx.moveTo(0, 0); ctx.lineTo(-r*0.3, -r*0.2); ctx.lineTo(-r*0.3, r*0.2);
+        ctx.closePath(); ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(0, 0); ctx.lineTo(r*0.3, -r*0.2); ctx.lineTo(r*0.3, r*0.2);
+        ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.arc(0, 0, 3, 0, Math.PI*2); ctx.fill();
+        ctx.restore();
+        break;
+      }
+      case 'ghost_king':
+        ctx.beginPath();
+        ctx.moveTo(-r*1.1, r);
+        ctx.lineTo(-r*1.1, -r*0.1);
+        ctx.bezierCurveTo(-r*1.1, -r*1.2, r*1.1, -r*1.2, r*1.1, -r*0.1);
+        ctx.lineTo(r*1.1, r);
+        ctx.lineTo(r*0.6, r*0.7);
+        ctx.lineTo(0, r);
+        ctx.lineTo(-r*0.6, r*0.7);
+        ctx.closePath();
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(-r*0.35, -r*0.2, r*0.25, 0, Math.PI*2); ctx.arc(r*0.35, -r*0.2, r*0.25, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#da00ff';
+        ctx.beginPath(); ctx.arc(-r*0.3, -r*0.2, r*0.12, 0, Math.PI*2); ctx.arc(r*0.4, -r*0.2, r*0.12, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#ffd700';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(-r*0.6, -r*1.1);
+        ctx.lineTo(-r*0.6, -r*1.5);
+        ctx.lineTo(-r*0.3, -r*1.3);
+        ctx.lineTo(0, -r*1.7);
+        ctx.lineTo(r*0.3, -r*1.3);
+        ctx.lineTo(r*0.6, -r*1.5);
+        ctx.lineTo(r*0.6, -r*1.1);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        break;
+      case 'trex_dino':
+        ctx.save();
+        ctx.translate(-r*0.2, 0);
+        ctx.fillRect(-r*0.2, -r*1.0, r*1.1, r*0.4);
+        ctx.fillRect(-r*0.2, -r*0.6, r*0.8, r*0.2);
+        ctx.fillStyle = '#222222';
+        ctx.fillRect(r*0.1, -r*0.9, r*0.15, r*0.15);
+        ctx.fillStyle = skin.color;
+        ctx.fillRect(-r*0.6, -r*0.4, r*1.0, r*0.8);
+        ctx.fillRect(-r*1.0, -r*0.2, r*0.4, r*0.4);
+        ctx.fillRect(-r*1.2, 0, r*0.2, r*0.2);
+        ctx.fillRect(r*0.4, -r*0.2, r*0.2, r*0.1);
+        ctx.fillRect(-r*0.4, r*0.4, r*0.2, r*0.4);
+        ctx.fillRect(0, r*0.4, r*0.2, r*0.4);
+        ctx.restore();
+        break;
+      case 'google_balloon':
+        ctx.save();
+        ctx.fillStyle = skin.color;
+        ctx.beginPath();
+        ctx.arc(0, -r*0.2, r*0.8, 0, Math.PI*2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(-r*0.15, -r*0.9, r*0.3, r*1.3);
+        ctx.strokeStyle = '#5f6368';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-r*0.3, r*0.4); ctx.lineTo(-r*0.2, r*0.8);
+        ctx.moveTo(r*0.3, r*0.4); ctx.lineTo(r*0.2, r*0.8);
+        ctx.stroke();
+        ctx.fillStyle = '#a1a5ab';
+        ctx.fillRect(-r*0.2, r*0.7, r*0.4, r*0.3);
+        ctx.restore();
+        break;
+      case 'google_cloud':
+        ctx.save();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(-r*0.4, r*0.2, r*0.5, 0, Math.PI*2);
+        ctx.arc(r*0.4, r*0.2, r*0.5, 0, Math.PI*2);
+        ctx.arc(0, -r*0.1, r*0.6, 0, Math.PI*2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = '#333333';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(-r*0.2, -r*0.1, 2, 0, Math.PI, true);
+        ctx.arc(r*0.2, -r*0.1, 2, 0, Math.PI, true);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(0, r*0.1, r*0.15, 0, Math.PI);
+        ctx.stroke();
+        ctx.fillStyle = '#fbbc05';
+        ctx.beginPath();
+        ctx.arc(0, -r*1.0, r*0.6, Math.PI, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#333333';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, -r*1.0);
+        ctx.lineTo(0, -r*0.5);
+        ctx.stroke();
+        ctx.restore();
+        break;
+      case 'space_invader': {
+        ctx.save();
+        ctx.fillStyle = skin.color;
+        const p = r * 0.2;
+        ctx.fillRect(-2*p, -4*p, p, p); ctx.fillRect(1*p, -4*p, p, p);
+        ctx.fillRect(-3*p, -3*p, p, p); ctx.fillRect(2*p, -3*p, p, p);
+        ctx.fillRect(-3*p, -2*p, 6*p, p);
+        ctx.fillRect(-4*p, -p, 8*p, p);
+        ctx.fillRect(-5*p, 0, 10*p, p);
+        ctx.fillRect(-5*p, p, p, p); ctx.fillRect(-3*p, p, 6*p, p); ctx.fillRect(4*p, p, p, p);
+        ctx.fillRect(-5*p, 2*p, p, p); ctx.fillRect(-1*p, 2*p, 2*p, p); ctx.fillRect(4*p, 2*p, p, p);
+        ctx.fillRect(-3*p, 3*p, p, p); ctx.fillRect(-2*p, 3*p, p, p); ctx.fillRect(1*p, 3*p, p, p); ctx.fillRect(2*p, 3*p, p, p);
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#111111';
+        ctx.fillRect(-2*p, -p, p, p); ctx.fillRect(1*p, -p, p, p);
+        ctx.restore();
+        break;
+      }
+      case 'emoji':
+        ctx.font = (r*1.5) + 'px serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(skin.emoji, 0, r*0.08);
+        break;
+      case 'flat_circle':
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI*2);
+        ctx.fillStyle = skin.color;
+        ctx.fill();
+        if (skin.color === '#ffffff' || skin.color === '#1a1a1a'){
+          ctx.shadowBlur = 0;
+          ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        }
+        break;
+      case 'text_circle':
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI*2);
+        ctx.fillStyle = skin.color;
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#ffd23f';
+        ctx.font = 'bold ' + (r*0.85) + 'px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(skin.label, 0, r*0.05);
+        break;
+      case 'badge_emoji':
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI*2);
+        ctx.clip();
+        ctx.fillStyle = skin.color;
+        ctx.fillRect(-r, -r, r*2, r*2);
+        ctx.font = (r*1.4) + 'px serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(skin.emoji, 0, r*0.08);
+        ctx.restore();
+        break;
+      case 'noron': {
+        const isDevMode = localStorage.getItem('kk_owner_unlocked') === 'true';
+        const pulse = 0.5 + 0.5 * Math.sin(nowMs * 0.005);
+        // Dev Mode: outer speed ring
+        if (isDevMode){
+          ctx.strokeStyle = `rgba(78,225,255,${0.25 + 0.35 * pulse})`;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(0, 0, r * (1.25 + 0.1 * pulse), 0, Math.PI*2);
+          ctx.stroke();
+        }
+        // Outer glow
+        ctx.shadowColor = '#4ee1ff';
+        ctx.shadowBlur = 14 + 8 * pulse;
+        // Translucent sphere
+        const sGrad = ctx.createRadialGradient(-r*0.3,-r*0.3,r*0.05, 0,0, r);
+        sGrad.addColorStop(0, 'rgba(200,240,255,0.92)');
+        sGrad.addColorStop(0.4, 'rgba(80,180,255,0.65)');
+        sGrad.addColorStop(1, 'rgba(20,60,180,0.2)');
+        ctx.beginPath(); ctx.arc(0,0,r,0,Math.PI*2);
+        ctx.fillStyle = sGrad; ctx.fill();
+        ctx.shadowBlur = 0;
+        // Circuit lines — they slowly rotate
+        const rotOff = (nowMs * 0.0008) % (Math.PI * 2);
+        ctx.strokeStyle = `rgba(160,230,255,${0.5 + 0.3 * pulse})`;
+        ctx.lineWidth = 1.2;
+        for (let ci=0; ci<4; ci++){
+          const ang = rotOff + (Math.PI/2)*ci;
+          const ex = Math.cos(ang)*r*0.72, ey = Math.sin(ang)*r*0.72;
+          ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(ex,ey); ctx.stroke();
+          ctx.beginPath(); ctx.arc(ex,ey,r*0.1,0,Math.PI*2); ctx.stroke();
+        }
+        // Easter Egg: random "wink" — a tiny blue flash on the sphere surface
+        if (isDevMode && Math.floor(nowMs/1200) % 7 === 0){
+          ctx.fillStyle = 'rgba(78,225,255,0.95)';
+          ctx.beginPath();
+          ctx.ellipse(r*0.25, -r*0.25, r*0.28, r*0.06, -0.4, 0, Math.PI*2);
+          ctx.fill();
+        }
+        // Core dot
+        ctx.shadowColor = '#fff'; ctx.shadowBlur = 8;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(0,0,r*0.2,0,Math.PI*2); ctx.fill();
+        ctx.shadowBlur = 0;
+        // Highlight
+        ctx.fillStyle = 'rgba(255,255,255,0.8)';
+        ctx.beginPath(); ctx.arc(-r*0.28,-r*0.28,r*0.12,0,Math.PI*2); ctx.fill();
+        break;
+      }
+      case 'fan_image': {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI*2);
+        ctx.clip();
+        ctx.fillStyle = skin.color || '#1a1a2e';
+        ctx.fillRect(-r, -r, r*2, r*2);
+        // Use the shared image cache so every frame doesn't reload
+        if (!window._fanImgCache) window._fanImgCache = {};
+        const cached = window._fanImgCache[skin.imageUrl];
+        if (cached && cached.complete && cached.naturalWidth > 0){
+          ctx.drawImage(cached, -r, -r, r*2, r*2);
+        } else if (!cached){
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          img.src = skin.imageUrl;
+          window._fanImgCache[skin.imageUrl] = img;
+        }
+        ctx.restore();
+        break;
+      }
+      case 'cute_bunny':    drawCuteBunny(ctx, r); break;
+      case 'cute_cat':      drawCuteCat(ctx, r); break;
+      case 'cute_robot':    drawCuteRobot(ctx, r, skin.robotColor || '#4ade80'); break;
+      case 'cute_onigiri':  drawCuteOnigiri(ctx, r); break;
+      case 'cute_coffee':   drawCuteCoffee(ctx, r); break;
+      case 'cute_fire':     drawCuteFire(ctx, r); break;
+      case 'cute_heart':    drawCuteHeart(ctx, r, skin.color); break;
+      case 'cute_kawaii':   drawCuteKawaii(ctx, r); break;
+      case 'cute_clown':    drawCuteClown(ctx, r); break;
+      case 'cute_pixsmile': drawCutePixSmile(ctx, r); break;
+      case 'cute_star':     drawCuteStar(ctx, r); break;
+      case 'neuron': {
+        // In ADMIN_MODE the Nöron blinks every 3 seconds as an Easter Egg
+        const blinkCycle = Math.floor(nowMs / 3000);
+        const blinkPhase = (nowMs % 3000) / 3000;
+        const isBlinking = ADMIN_MODE && blinkPhase > 0.92;
+
+        ctx.shadowColor = '#4ee1ff';
+        ctx.shadowBlur = 28;
+        // Translucent outer sphere
+        ctx.globalAlpha = 0.55;
+        ctx.fillStyle = '#a8eeff';
+        ctx.beginPath(); ctx.arc(0,0,r,0,Math.PI*2); ctx.fill();
+        ctx.globalAlpha = 1;
+        // Inner bright highlight
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#e8fbff';
+        ctx.beginPath(); ctx.arc(-r*0.15,-r*0.18,r*0.32,0,Math.PI*2); ctx.fill();
+        // Digital orbit rings
+        ctx.strokeStyle = 'rgba(78,225,255,0.6)';
+        ctx.lineWidth = 1.2;
+        const ringRot = nowMs * 0.0008;
+        ctx.save();
+        ctx.rotate(ringRot);
+        ctx.beginPath(); ctx.ellipse(0,0,r*0.95,r*0.28,0,0,Math.PI*2); ctx.stroke();
+        ctx.restore();
+        ctx.save();
+        ctx.rotate(-ringRot * 0.7);
+        ctx.beginPath(); ctx.ellipse(0,0,r*0.55,r*0.95,Math.PI/3,0,Math.PI*2); ctx.stroke();
+        ctx.restore();
+        // Animated eyes / blink Easter Egg
+        ctx.fillStyle = '#003366';
+        if (isBlinking){
+          // blink: closed eyes
+          ctx.fillRect(-r*0.28, -r*0.08, r*0.56, r*0.1);
+        } else {
+          // open eyes
+          ctx.beginPath(); ctx.arc(-r*0.2, -r*0.06, r*0.1, 0, Math.PI*2); ctx.fill();
+          ctx.beginPath(); ctx.arc(r*0.2,  -r*0.06, r*0.1, 0, Math.PI*2); ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath(); ctx.arc(-r*0.17, -r*0.09, r*0.04, 0, Math.PI*2); ctx.fill();
+          ctx.beginPath(); ctx.arc(r*0.23,  -r*0.09, r*0.04, 0, Math.PI*2); ctx.fill();
+        }
+        break;
+      }
+    }
+
+    // Outfit is always the final, topmost layer — drawn after every shape/glow/effect,
+    // with shadow and alpha reset first so accessories stay crisp and don't inherit any glow tint.
+    if (equippedOutfit !== 'none'){
+      ctx.shadowBlur = 0;
+      ctx.globalAlpha = 1;
+      drawOutfit(ctx, equippedOutfit, r);
+    }
+    ctx.shadowBlur = 0;
+    ctx.restore();
+  }
+
+  function draw(nowMs){
+    ctx.clearRect(0,0,W,H);
+
+    const grad = ctx.createRadialGradient(W/2, H*0.2, 10, W/2, H*0.2, H*0.9);
+    grad.addColorStop(0, 'rgba(78,225,255,0.06)');
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0,0,W,H);
+
+    obstacles.forEach(drawObstacle);
+
+    if (currentSkin().special === 'ghost'){
+      trailPoints.forEach(p=>{
+        const life = Math.max(p.life, 0);
+        ctx.globalAlpha = life * 0.35;
+        ctx.shadowColor = '#ffffff';
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, player.r * (0.5 + 0.5*life), 0, Math.PI*2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.globalAlpha = 1;
+      });
+    }
+
+    fxParticles.forEach(fp=>{
+      const life = Math.max(fp.life, 0);
+      ctx.globalAlpha = life;
+      ctx.fillStyle = fp.color;
+      ctx.shadowColor = fp.color;
+      ctx.shadowBlur = fp.kind === 'smoke' ? 6 : 10;
+      if (fp.kind === 'lightning'){
+        ctx.strokeStyle = fp.color;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        fp.points.forEach((pt, idx)=>{
+          if (idx === 0) ctx.moveTo(pt.x, pt.y);
+          else ctx.lineTo(pt.x, pt.y);
+        });
+        ctx.stroke();
+      } else if (fp.kind === 'ripple'){
+        const growR = fp.size + (fp.growTo - fp.size) * (1 - life);
+        ctx.strokeStyle = fp.color;
+        ctx.lineWidth = 2;
+        ctx.globalAlpha = life * 0.8;
+        ctx.beginPath();
+        ctx.arc(fp.x, fp.y, Math.max(growR, 0.1), 0, Math.PI*2);
+        ctx.stroke();
+      } else if (fp.kind === 'codeBit'){
+        ctx.fillRect(fp.x - 1.5, fp.y - (fp.h*life)/2, 3, fp.h*life);
+      } else if (fp.kind === 'heart'){
+        const s = fp.size * life;
+        ctx.beginPath();
+        ctx.moveTo(fp.x, fp.y + s*0.3);
+        ctx.bezierCurveTo(fp.x - s, fp.y - s*0.5, fp.x - s*0.4, fp.y - s*1.1, fp.x, fp.y - s*0.4);
+        ctx.bezierCurveTo(fp.x + s*0.4, fp.y - s*1.1, fp.x + s, fp.y - s*0.5, fp.x, fp.y + s*0.3);
+        ctx.closePath();
+        ctx.fill();
+      } else if (fp.kind === 'ribbon'){
+        const s = fp.size * life;
+        const wob = Math.sin(fp.angle + life * 8) * s * 0.4;
+        ctx.lineWidth = Math.max(1.5, s*0.3);
+        ctx.strokeStyle = fp.color;
+        ctx.beginPath();
+        ctx.moveTo(fp.x - s*0.5, fp.y - s*0.5);
+        ctx.quadraticCurveTo(fp.x + wob, fp.y, fp.x + s*0.5, fp.y + s*0.5);
+        ctx.stroke();
+      } else if (fp.kind === 'pixel'){
+        const s = fp.size * life;
+        ctx.fillRect(fp.x - s/2, fp.y - s/2, s, s);
+      } else if (fp.kind === 'raindrop'){
+        const s = fp.size * life;
+        ctx.lineWidth = Math.max(1.5, s*0.25);
+        ctx.strokeStyle = fp.color;
+        ctx.beginPath();
+        ctx.moveTo(fp.x, fp.y - s*0.6);
+        ctx.lineTo(fp.x, fp.y + s*0.6);
+        ctx.stroke();
+      } else {
+        const radius = fp.size * (fp.kind === 'smoke' ? (0.6 + 0.4*life) : life);
+        ctx.beginPath();
+        ctx.arc(fp.x, fp.y, Math.max(radius, 0.1), 0, Math.PI*2);
+        ctx.fill();
+      }
+      ctx.shadowBlur = 0;
+      ctx.globalAlpha = 1;
+    });
+
+    particles.forEach(p=>{
+      ctx.globalAlpha = Math.max(p.life,0);
+      ctx.beginPath();
+      ctx.arc(p.x,p.y,3,0,Math.PI*2);
+      ctx.fillStyle = p.color;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    });
+
+    drawPlayer(nowMs);
+  }
+
+  function loop(t){
+    if (!running || paused) return;
+    if (!lastTime) lastTime = t;
+    const dt = Math.min((t - lastTime)/1000, 0.05);
+    lastTime = t;
+    update(dt);
+    if (!running) { draw(t); return; }
+    draw(t);
+    requestAnimationFrame(loop);
+  }
+
+  function gameOver(){
+    running = false;
+    const skin = currentSkin();
+    const { color } = getRenderColors(skin, performance.now());
+    burst(player.x, player.y, color);
+    draw(performance.now());
+    let isNewBest = false;
+    if (score > best){
+      best = score;
+      localStorage.setItem('kk_best', best);
+      isNewBest = true;
+    }
+    const coinGain = Math.floor(score / 4);
+    coins += coinGain;
+    saveCoins();
+    updateCoinHud();
+    showGameOverOverlay(isNewBest, coinGain);
+  }
+
+  // Promo codes redeemable on the game-over screen
+  // EMOJI1-10: each limited to 100 total redemptions across all players.
+  // Usage counts are stored per-device; in a real multi-player setup you'd
+  // need a server, but this works well for single-device / shared QR scenarios.
+  const PROMO_CODES = {
+    // ── Özel Karakter Kodları (1000 kişi limiti) ─────────────────────
+    // Her kod ilgili karakteri ücretsiz olarak oyuncunun envanterine ekler
+    // ve ayrıca 25 başlangıç altını verir.
+    'KIVILCIM.ILK': { reward: 25, label: '🪙 +25 altın + Kıvılcım karakteri açıldı! ✨', limit: 1000, unlockSkin: 'spark' },
+    'NEON.ILK':     { reward: 25, label: '🪙 +25 altın + Neon Küp karakteri açıldı! 💜',  limit: 1000, unlockSkin: 'cube' },
+    'TOKSIK.ILK':   { reward: 25, label: '🪙 +25 altın + Toksik karakteri açıldı! ☢️',    limit: 1000, unlockSkin: 'toxic_glow' },
+    'ALTIN.ILK':    { reward: 25, label: '🪙 +25 altın + Altın Pulsar açıldı! 🥇',        limit: 1000, unlockSkin: 'pulsar' },
+    'NEONKUP.ILK':  { reward: 25, label: '🪙 +25 altın + Neon Küp açıldı! 🟪',            limit: 1000, unlockSkin: 'cube' },
+    'ELMAS.ILK':    { reward: 25, label: '🪙 +25 altın + Kristal Elmas açıldı! 💎',        limit: 1000, unlockSkin: 'diamond' },
+    'UZAYGEM.ILK':  { reward: 25, label: '🪙 +25 altın + Uzay Gemisi açıldı! 🚀',          limit: 1000, unlockSkin: 'ship' },
+    // ── Standart Altın Kodları ────────────────────────────────────────
+    'KIVILCIM100': { reward: 100,  label: '🪙 +100 altın kazandın!' },
+    'MASTERKOD':   { reward: 1000, label: '🪙 +1000 altın kazandın! 🔥' },
+    // ── Emoji Serisi (her biri 100 kişi limiti) ───────────────────────
+    'EMOJI1':  { reward: 50, label: '🪙 +50 altın — Emoji Kodu 1!',  limit: 100 },
+    'EMOJI2':  { reward: 50, label: '🪙 +50 altın — Emoji Kodu 2!',  limit: 100 },
+    'EMOJI3':  { reward: 50, label: '🪙 +50 altın — Emoji Kodu 3!',  limit: 100 },
+    'EMOJI4':  { reward: 50, label: '🪙 +50 altın — Emoji Kodu 4!',  limit: 100 },
+    'EMOJI5':  { reward: 50, label: '🪙 +50 altın — Emoji Kodu 5!',  limit: 100 },
+    'EMOJI6':  { reward: 50, label: '🪙 +50 altın — Emoji Kodu 6!',  limit: 100 },
+    'EMOJI7':  { reward: 50, label: '🪙 +50 altın — Emoji Kodu 7!',  limit: 100 },
+    'EMOJI8':  { reward: 50, label: '🪙 +50 altın — Emoji Kodu 8!',  limit: 100 },
+    'EMOJI9':  { reward: 50, label: '🪙 +50 altın — Emoji Kodu 9!',  limit: 100 },
+    'EMOJI10': { reward: 50, label: '🪙 +50 altın — Emoji Kodu 10!', limit: 100 },
+  };
+  const usedCodes = new Set(JSON.parse(localStorage.getItem('kk_used_codes') || '[]'));
+  // Per-code usage counters for limited codes (stored as {code: count})
+  const codeUsage = JSON.parse(localStorage.getItem('kk_code_usage') || '{}');
+
+  window.openPromo = function(){
+    document.getElementById('promoModal').style.display = 'flex';
+    const inp = document.getElementById('promoInput');
+    if (inp){ inp.value = ''; inp.focus(); }
+    document.getElementById('promoMsg').textContent = '';
+  };
+  window.redeemPromo = function(){
+    if (ADMIN_MODE){ document.getElementById('promoMsg').textContent = '✅ Admin modunda altın sınırsız!'; document.getElementById('promoMsg').style.color='#ffd23f'; return; }
+    const inp = document.getElementById('promoInput');
+    const msg = document.getElementById('promoMsg');
+    if (!inp || !msg) return;
+    const code = inp.value.trim().toUpperCase();
+    if (!code){ msg.textContent = 'Bir kod gir!'; msg.style.color = '#ff6b6b'; return; }
+    if (usedCodes.has(code)){ msg.textContent = 'Bu kod daha önce kullanıldı.'; msg.style.color = '#ff6b6b'; return; }
+    const entry = PROMO_CODES[code];
+    if (!entry){ msg.textContent = 'Geçersiz kod.'; msg.style.color = '#ff6b6b'; inp.value = ''; return; }
+    // Check usage limit for limited codes
+    if (entry.limit !== undefined){
+      const used = codeUsage[code] || 0;
+      if (used >= entry.limit){
+        msg.textContent = 'Bu kodun stokları tükendi!'; msg.style.color = '#ff6b6b'; inp.value = ''; return;
+      }
+      codeUsage[code] = used + 1;
+      localStorage.setItem('kk_code_usage', JSON.stringify(codeUsage));
+    }
+    coins += entry.reward;
+    saveCoins();
+    updateCoinHud();
+    // Unlock a skin if this promo code includes one
+    if (entry.unlockSkin && !owned.includes(entry.unlockSkin)){
+      owned.push(entry.unlockSkin);
+      saveOwned(owned);
+    }
+    usedCodes.add(code);
+    localStorage.setItem('kk_used_codes', JSON.stringify([...usedCodes]));
+    msg.textContent = entry.label;
+    msg.style.color = '#ffd23f';
+    inp.value = '';
+    setTimeout(()=>{ document.getElementById('promoModal').style.display = 'none'; }, 1800);
+  };
+
+  function showGameOverOverlay(isNewBest, coinGain){
+    overlay.classList.remove('hidden');
+    mainView.classList.remove('hidden');
+    marketView.classList.add('hidden');
+    bestEl.textContent = 'En iyi: ' + best;
+    mainView.innerHTML = `
+      <p style="font-size:13px;color:#7b85a3;max-width:260px;line-height:1.5;margin:0 0 10px 0;text-align:center;">
+        Yukarıdan düşen meteor, küp ve plazma çubuklarından kaç.<br>Ne kadar uzun dayanırsan o kadar puan topla!
+      </p>
+      <button onclick="openPromo()"
+        style="margin-bottom:16px;padding:8px 22px;border-radius:22px;border:1px solid rgba(255,210,63,0.4);background:rgba(255,210,63,0.1);color:#ffd23f;font-size:12px;font-weight:700;cursor:pointer;letter-spacing:0.3px;">
+        🎟️ Kod Gir
+      </button>
+      <div class="sub">SKOR</div>
+      <div class="big-score">${score}</div>
+      <div class="coin-gain">🪙 +${coinGain} kazandın ${isNewBest ? '— Yeni en iyi skor! 🔥' : ''}</div>
+      <div class="btn-row">
+        <button id="startBtn">Tekrar Oyna</button>
+        <button id="marketBtnMain" class="secondary">🪙 Market</button>
+      </div>
+      <button onclick="openWorkshop()"
+        style="margin-top:14px;padding:10px 28px;border-radius:22px;border:1px solid rgba(160,120,255,0.4);background:rgba(160,120,255,0.1);color:#c49fff;font-size:13px;font-weight:700;cursor:pointer;letter-spacing:0.3px;">
+        🎨 Karakter Atölyesi
+      </button>
+
+      <!-- Promo Code Modal -->
+      <div id="promoModal" style="display:none;position:fixed;inset:0;z-index:400;align-items:center;justify-content:center;background:rgba(11,15,26,0.92);backdrop-filter:blur(7px);">
+        <div style="background:#161c2e;border:1px solid rgba(255,210,63,0.28);border-radius:22px;padding:28px 24px;max-width:320px;width:88%;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,0.6);">
+          <div style="font-size:26px;margin-bottom:4px;">🎟️</div>
+          <div style="font-size:17px;font-weight:800;color:#ffd23f;letter-spacing:0.5px;margin-bottom:8px;">Promosyon Kodu</div>
+          <p style="font-size:12px;color:#7b85a3;line-height:1.5;margin:0 0 16px 0;">
+            Yukarıdan düşen meteor, küp ve plazma çubuklarından kaç.<br>Ne kadar uzun dayanırsan o kadar puan topla!
+          </p>
+          <input id="promoInput" type="text" placeholder="Kodunu gir…" maxlength="32"
+            style="width:100%;box-sizing:border-box;padding:11px 16px;border-radius:14px;border:1px solid rgba(255,210,63,0.3);background:rgba(255,255,255,0.06);color:#e8ecf6;font-size:14px;outline:none;text-align:center;letter-spacing:1px;text-transform:uppercase;margin-bottom:12px;">
+          <div id="promoMsg" style="min-height:20px;font-size:13px;margin-bottom:14px;"></div>
+          <div style="display:flex;gap:10px;">
+            <button onclick="redeemPromo()"
+              style="flex:1;padding:12px;border-radius:50px;border:none;background:linear-gradient(135deg,#ffd23f,#ff8a3a);color:#1a0e08;font-weight:800;font-size:15px;cursor:pointer;">
+              Kullan
+            </button>
+            <button onclick="document.getElementById('promoModal').style.display='none'"
+              style="flex:1;padding:12px;border-radius:50px;border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.06);color:#e8ecf6;font-weight:700;font-size:15px;cursor:pointer;">
+              İptal
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+    document.getElementById('startBtn').addEventListener('click', startGame);
+    document.getElementById('marketBtnMain').addEventListener('click', showMarket);
+    const inp = document.getElementById('promoInput');
+    if (inp) inp.addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); redeemPromo(); } });
+  }
+
+  function startGame(){
+    overlay.classList.add('hidden');
+    resize();
+    reset();
+    lastTime = null;
+    requestAnimationFrame(loop);
+  }
+
+  startBtn.addEventListener('click', startGame);
+
+  function setTargetFromClientX(clientX){
+    const rect = canvas.getBoundingClientRect();
+    player.targetX = clientX - rect.left;
+  }
+  canvas.addEventListener('pointerdown', e=>{ if(running) setTargetFromClientX(e.clientX); });
+  canvas.addEventListener('pointermove', e=>{ if(running && e.buttons) setTargetFromClientX(e.clientX); });
+  canvas.addEventListener('touchstart', e=>{ if(running) setTargetFromClientX(e.touches[0].clientX); }, {passive:true});
+  canvas.addEventListener('touchmove', e=>{ if(running) setTargetFromClientX(e.touches[0].clientX); }, {passive:true});
+
+  // ── Klavye Kontrolleri ───────────────────────────────────────────────
+  // Sol/Sağ Ok veya A/D → karakter hareketi (gecikme yok, loop içinde dt bazlı)
+  // Space → Pause / Resume
+  const keys = {};
+  let paused = false;
+
+  // Pause overlay element (created once, reused)
+  const pauseOverlay = document.createElement('div');
+  pauseOverlay.style.cssText = [
+    'position:absolute;inset:0;display:none;align-items:center;',
+    'justify-content:center;background:rgba(11,15,26,0.72);',
+    'backdrop-filter:blur(4px);z-index:9;flex-direction:column;gap:12px;',
+    'color:#e8ecf6;font-family:inherit;text-align:center;'
+  ].join('');
+  pauseOverlay.innerHTML = '<div style="font-size:36px">⏸</div><div style="font-size:18px;font-weight:700;letter-spacing:1px;">DURAKLADILDI</div><div style="font-size:13px;color:#7b85a3;margin-top:4px;">Space veya ekrana dokun</div>';
+  document.getElementById('wrap').appendChild(pauseOverlay);
+
+  function setPaused(val){
+    paused = val;
+    pauseOverlay.style.display = val ? 'flex' : 'none';
+    if (!val && running){
+      lastTime = null;        // reset dt so there's no jump after unpause
+      requestAnimationFrame(loop);
+    }
+  }
+  // Tap/click on pause overlay also resumes
+  pauseOverlay.addEventListener('pointerdown', ()=>{ if(paused) setPaused(false); });
+
+  window.addEventListener('keydown', e=>{
+    const key = e.key;
+    if (key === 'ArrowLeft'  || key === 'a' || key === 'A') keys['left']  = true;
+    if (key === 'ArrowRight' || key === 'd' || key === 'D') keys['right'] = true;
+    if (key === ' '){
+      e.preventDefault();
+      if (!running) return;
+      setPaused(!paused);
+    }
+    if (key === 'r' || key === 'R'){
+      // R — restart regardless of game state (running, paused, or game over)
+      if (paused) setPaused(false);
+      overlay.classList.add('hidden');
+      resize(); reset(); lastTime = null;
+      requestAnimationFrame(loop);
+    }
+  });
+  window.addEventListener('keyup', e=>{
+    const key = e.key;
+    if (key === 'ArrowLeft'  || key === 'a' || key === 'A') keys['left']  = false;
+    if (key === 'ArrowRight' || key === 'd' || key === 'D') keys['right'] = false;
+  });
+
+  // Keyboard movement is applied inside update() each frame (dt-based, zero delay).
+  // Speed: 380 logical pixels per second — fast but controllable on mobile screens.
+  const KB_SPEED = 380;
+
+  resize();
+  reset();
+  draw(performance.now());
+})();
+</script>
+</body>
+</html>
